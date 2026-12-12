@@ -2871,6 +2871,8 @@ var qrcode = function() {
    ============================================================ */
 
 var MAX_PLAYERS = 150;
+var ADMIN_EMAIL = 'charisma0205@naver.com';
+function isAdmin() { return !!(Auth.user && String(Auth.user.email || '').toLowerCase() === ADMIN_EMAIL); }
 var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var TILE = [
   { color: '#02ABB0' },
@@ -4181,12 +4183,12 @@ function brandHTML() {
     + '<span><b>러너웨이 라이브 퀴즈 150</b><span class="sub">실시간 퀴즈 · 최대 150명</span></span>'
     + '</button>'
     + '<div class="topbar-actions">'
-    + (Auth.user
-      ? '<button class="chip fb" type="button" data-act="auth-open">☁️ ' + esc(Auth.user.email || '로그인됨') + '</button>'
-      : '<button class="chip" type="button" data-act="auth-open">로그인 · 클라우드 저장</button>')
-    + '<span class="chip ' + (App.mode === 'sb' ? 'fb' : 'live') + '">' + (App.mode === 'sb' ? '실전 · Supabase' : '데모 · 연습') + '</span>'
-    + '<button class="chip" type="button" data-act="settings">설정</button>'
-    + '<button class="chip" type="button" data-act="help">사용 방법</button>'
+    + (isAdmin()
+      ? '<button class="chip fb" type="button" data-act="auth-open">☁️ ' + esc(Auth.user.email || '관리자') + '</button>'
+        + '<span class="chip ' + (App.mode === 'sb' ? 'fb' : 'live') + '">' + (App.mode === 'sb' ? '실전 · Supabase' : '데모 · 연습') + '</span>'
+        + '<button class="chip" type="button" data-act="settings">설정</button>'
+        + '<button class="chip" type="button" data-act="help">사용 방법</button>'
+      : '<button class="chip" type="button" data-act="auth-open">🔑 관리자 로그인</button>')
     + '</div></div>';
 }
 
@@ -4909,6 +4911,7 @@ function editorHTML() {
 }
 
 function renderEditor() {
+  if (!isAdmin()) { toast('관리자 로그인이 필요합니다.'); renderHome(); openAuth(); return; }
   App.screen = 'editor';
   document.body.className = '';
   $('#app').innerHTML = editorHTML();
@@ -5668,6 +5671,27 @@ function playerTick() {
    HOME / SHOWS / PLAY OPTIONS / JOIN
    ============================================================ */
 function renderHome() {
+  if (!isAdmin()) {
+    App.screen = 'join';
+    document.body.className = '';
+    $('#app').innerHTML = '<div class="screen"><div class="wrap narrow">'
+      + brandHTML()
+      + '<div class="card pad" style="margin-top:8px">'
+      + '<span class="badge">실시간 퀴즈 참여</span>'
+      + '<h2 style="font-size:24px;letter-spacing:-.02em;margin-top:8px">방에 입장하기</h2>'
+      + '<p class="fine mt6">진행자 화면의 6자리 PIN과 내 이름(닉네임)을 입력하세요.</p>'
+      + '<form id="joinForm" class="mt14" autocomplete="off">'
+      + '<label class="label">참여 PIN (6자리)</label>'
+      + '<input class="input pin" id="joinCode" maxlength="6" placeholder="A1B2C3" autocapitalize="characters" spellcheck="false">'
+      + '<label class="label">이름 또는 닉네임</label>'
+      + '<input class="input" id="joinName" maxlength="16" placeholder="예: 홍길동" value="' + esc(lsGet('lq150-name', '')) + '">'
+      + '<div class="err" id="joinError"></div>'
+      + '<button class="btn cta xl mt20" type="submit">입장하기</button>'
+      + '</form>'
+      + '</div></div></div>';
+    setTimeout(function () { if ($('#joinCode') && !$('#joinCode').value) $('#joinCode').focus(); }, 30);
+    return;
+  }
   App.screen = 'home';
   document.body.className = '';
   var cfg = resolveSb();
@@ -5837,9 +5861,9 @@ var SCHEMA_HINT = 'create table if not exists public.quiz_rooms (\n'
   + 'create table if not exists public.quiz_buzz (...);';
 
 function openAuth() {
-  if (Auth.user) {
+  if (isAdmin()) {
     openModal(
-      '<div class="modal-head"><h3>클라우드 계정</h3><button class="x" type="button" data-act="modal-close">✕</button></div>'
+      '<div class="modal-head"><h3>관리자 계정</h3><button class="x" type="button" data-act="modal-close">✕</button></div>'
       + '<p class="fine">로그인된 계정: <b>' + esc(Auth.user.email || '') + '</b></p>'
       + '<p class="fine mt8">만든 퀴즈 쇼가 자동으로 저장되며, 다른 PC나 폰에서 같은 계정으로 로그인하면 그대로 불러옵니다.</p>'
       + '<div class="row mt16">'
@@ -5850,21 +5874,17 @@ function openAuth() {
     );
     return;
   }
-  var isSign = Auth.mode === 'signup';
+  Auth.mode = 'login';
   openModal(
-    '<div class="modal-head"><h3>' + (isSign ? '회원가입' : '로그인') + ' · 클라우드 저장</h3><button class="x" type="button" data-act="modal-close">✕</button></div>'
-    + '<p class="fine">로그인하면 폰에서 만든 퀴즈를 PC·강의장에서도 그대로 불러올 수 있어요.</p>'
-    + '<div class="seg mt12">'
-    + '<button type="button" class="' + (!isSign ? 'on' : '') + '" data-act="auth-tab" data-mode="login">로그인</button>'
-    + '<button type="button" class="' + (isSign ? 'on' : '') + '" data-act="auth-tab" data-mode="signup">회원가입</button>'
-    + '</div>'
-    + '<label class="label">이메일</label>'
-    + '<input class="input" id="authEmail" type="email" autocomplete="email" placeholder="예: charisma0205@naver.com">'
-    + '<label class="label">비밀번호 (6자 이상)</label>'
-    + '<input class="input" id="authPw" type="password" autocomplete="' + (isSign ? 'new-password' : 'current-password') + '" placeholder="비밀번호 6자 이상">'
+    '<div class="modal-head"><h3>🔑 관리자 로그인</h3><button class="x" type="button" data-act="modal-close">✕</button></div>'
+    + '<p class="fine">퀴즈 쇼 제작 · 수정 · 진행은 관리자 로그인 후에만 사용할 수 있습니다.</p>'
+    + '<label class="label">관리자 이메일</label>'
+    + '<input class="input" id="authEmail" type="email" autocomplete="email" placeholder="관리자 이메일">'
+    + '<label class="label">비밀번호</label>'
+    + '<input class="input" id="authPw" type="password" autocomplete="current-password" placeholder="비밀번호">'
     + '<div class="err hidden" id="authErr"></div>'
     + '<div class="row mt16">'
-    + '<button class="btn cta" type="button" id="authGo" data-act="auth-submit">' + (isSign ? '가입하고 저장 시작' : '로그인') + '</button>'
+    + '<button class="btn cta" type="button" id="authGo" data-act="auth-submit">로그인</button>'
     + '<button class="btn" type="button" data-act="modal-close">취소</button>'
     + '</div>'
   );
@@ -6143,20 +6163,24 @@ function onClick(e) {
 
     /* ---- shows ---- */
     case 'show-new':
+      if (!isAdmin()) { toast('관리자 로그인이 필요합니다.'); openAuth(); return; }
       var ns = Shows.create('새 퀴즈 쇼');
       App.editIndex = 0;
       renderEditor();
       break;
     case 'show-edit':
+      if (!isAdmin()) { toast('관리자 로그인이 필요합니다.'); openAuth(); return; }
       Shows.setCurrent(id);
       App.editIndex = 0;
       renderEditor();
       break;
     case 'show-play':
+      if (!isAdmin()) { toast('관리자 로그인이 필요합니다.'); openAuth(); return; }
       Shows.setCurrent(id);
       renderPlayOptions(id);
       break;
     case 'show-dup':
+      if (!isAdmin()) { toast('관리자 로그인이 필요합니다.'); openAuth(); return; }
       var dp = Shows.duplicate(id);
       renderHome();
       toast(dp ? '퀴즈 쇼를 복제했습니다' : '복제하지 못했습니다');
