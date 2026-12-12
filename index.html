@@ -3961,8 +3961,17 @@ var Host = {
   },
 
   next: function () {
+    var curQ = this.qIndex >= 0 ? this.questions[this.qIndex] : null;
     if (this.phase === 'question') { this.reveal(); return; }
-    if (this.phase === 'reveal') { this.go('leaderboard'); return; }
+    if (this.phase === 'reveal') {
+      if (curQ && (curQ.type === 'vote' || curQ.type === 'balance')) {
+        if (this.qIndex + 1 < this.questions.length) this.startQuestion(this.qIndex + 1);
+        else this.go('podium');
+      } else {
+        this.go('leaderboard');
+      }
+      return;
+    }
     if (this.phase === 'leaderboard' || this.phase === 'explain') {
       if (this.qIndex + 1 < this.questions.length) this.startQuestion(this.qIndex + 1);
       else this.go('podium');
@@ -4403,9 +4412,29 @@ function hostRevealHTML() {
       + '<button class="qnpillbtn" type="button" data-act="buzz-reset">다시 시작</button>'
       + '</div>' + (awarded ? '<p class="fine center mt10">점수가 반영되었습니다.</p>' : '');
   } else if (q.type === 'vote') {
-    body = qnTilesHTML(q, dist, -1);
-    stats = '<div class="qnstatrow"><div class="qnstat"><span>참여</span><b>' + answered + '명</b></div>'
-      + '<div class="qnstat"><span>1위</span><b>' + esc(topOption(q, dist)) + '</b></div>'
+    var totalV = 0;
+    dist.forEach(function (n) { totalV += (n || 0); });
+    var vRows = q.options.map(function (o, i) {
+      return { i: i, text: o, count: dist[i] || 0, color: TILE[i % TILE.length].color };
+    }).sort(function (a, b) { return b.count - a.count || a.i - b.i; });
+    var topV = vRows[0];
+    var topPct = totalV && topV ? Math.round(topV.count / totalV * 100) : 0;
+    body = '<div style="margin:6px auto 10px;padding:12px 20px;border-radius:16px;background:#fff8eb;border:1.5px solid #ffd88a;text-align:center;max-width:780px">'
+      + '<div style="font-size:13px;font-weight:800;color:#b86b00">🏆 최다 득표 1위</div>'
+      + '<div style="font-size:clamp(20px,2.5vw,34px);font-weight:900;color:#191919;margin-top:2px">'
+      + (totalV && topV ? esc(topV.text) + ' <span style="color:#d97706;font-size:.82em">(' + topV.count + '표 · ' + topPct + '%)</span>' : '아직 투표가 없습니다')
+      + '</div></div>'
+      + '<div class="qnlwrap" style="max-width:860px;margin:0 auto;width:100%">' + vRows.map(function (r, idx) {
+        var pct = totalV ? Math.round(r.count / totalV * 100) : 0;
+        var isFirst = idx === 0 && r.count > 0;
+        return '<div class="qnlrow" style="' + (isFirst ? 'border-color:#F5A623;background:#fffaf0' : '') + '">'
+          + '<span class="qnstar" style="color:' + r.color + '">★<b>' + (idx + 1) + '</b></span>'
+          + '<span class="qnlnm" style="font-size:clamp(15px,1.8vw,24px)">' + esc(r.text) + '</span>'
+          + '<span class="qnlsc" style="font-size:clamp(14px,1.6vw,22px)">' + r.count + '표 <span style="color:#8b9098;font-size:.82em">(' + pct + '%)</span></span>'
+          + '</div>';
+      }).join('') + '</div>';
+    stats = '<div class="qnstatrow"><div class="qnstat"><span>총 투표</span><b>' + totalV + '명</b></div>'
+      + '<div class="qnstat"><span>1위</span><b>' + (totalV && topV ? esc(topV.text) : '–') + '</b></div>'
       + '<div class="qnstat"><span>문항</span><b>' + (Host.qIndex + 1) + '/' + Host.questions.length + '</b></div></div>';
   } else if (q.type === 'balance') {
     body = qnTilesHTML(q, dist, -1, ['#ED5565', '#318CFF']);
@@ -4488,6 +4517,41 @@ function confettiHTML() {
 }
 
 function hostPodiumHTML() {
+  var hasScoredQuiz = Host.questions.some(function (qq) { return qq.type !== 'vote' && qq.type !== 'balance' && qq.type !== 'explain'; });
+  var lastVoteIdx = -1;
+  for (var vi = Host.questions.length - 1; vi >= 0; vi--) {
+    if (Host.questions[vi].type === 'vote') { lastVoteIdx = vi; break; }
+  }
+  if (!hasScoredQuiz && lastVoteIdx >= 0) {
+    var vq = Host.questions[lastVoteIdx];
+    var vdist = Host.distribution(lastVoteIdx, vq);
+    var vtot = 0; vdist.forEach(function (n) { vtot += (n || 0); });
+    var vsorted = vq.options.map(function (o, i) {
+      return { n: o, s: vdist[i] || 0, color: TILE[i % TILE.length].color };
+    }).sort(function (a, b) { return b.s - a.s; });
+    var vtop = vsorted.slice(0, 3);
+    function vpod(r, place) {
+      var medal = place === 1 ? '🥇' : (place === 2 ? '🥈' : '🥉');
+      var pct = (vtot && r) ? Math.round(r.s / vtot * 100) : 0;
+      return '<div class="qnpod p' + place + '">'
+        + '<div class="qncir" style="' + (r ? 'background:' + r.color + ';color:#fff;font-size:clamp(22px,3.2vw,38px);font-weight:900' : '') + '">'
+        + (r ? place + '위' : '') + '</div>'
+        + '<div class="qnmedal">' + medal + '</div>'
+        + '<div class="nm">' + (r ? esc(r.n) : '–') + '</div>'
+        + '<div class="sc">' + (r ? r.s + '표 (' + pct + '%)' : '') + '</div>'
+        + '</div>';
+    }
+    return '<div class="qnstage">'
+      + confettiHTML()
+      + qnTopHTML()
+      + '<div class="qnpodtitle">🏆 최종 투표 결과 · ' + esc(vq.text) + '</div>'
+      + '<div class="qnpodium">' + vpod(vtop[1], 2) + vpod(vtop[0], 1) + vpod(vtop[2], 3) + '</div>'
+      + '<div class="qnfoot">'
+      + '<button class="qnpillbtn" type="button" data-act="ceremony-bgm">🎵 세레모니</button>'
+      + '<button class="qnpillbtn" type="button" data-act="shot">화면 캡쳐</button>'
+      + '<button class="qnpillbtn dark" type="button" data-act="next">처음으로</button>'
+      + '</div></div>';
+  }
   var list = Host.ranking();
   var top = list.slice(0, 3);
   function av(r) { return r && r.av ? r.av : '🐻'; }
