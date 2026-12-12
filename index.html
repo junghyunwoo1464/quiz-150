@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="러너웨이 라이브 퀴즈 150 — 강연·행사용 실시간 퀴즈. 참여자 150명까지 휴대폰으로 입장, 진행자는 프로젝터 한 화면에서. 퀴즈앤 스타일 에디터와 진행 화면.">
+<meta name="description" content="러너웨이 라이브 퀴즈 150 — 강연·행사용 실시간 퀴즈. 최대 150명까지 QR과 PIN으로 바로 참여하는 인터랙티브 퀴즈 쇼.">
 <title>러너웨이 라이브 퀴즈 150</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23F5A623%22/><text x=%2250%22 y=%2274%22 font-size=%2268%22 font-family=%22sans-serif%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22>Q</text></svg>">
 <style>
@@ -230,7 +230,7 @@ pre.code{background:#1b1d21;color:#e9ecf2;border-radius:11px;padding:13px;font-s
 .att-empty{font-size:13px;color:var(--muted);padding:14px 2px}
 
 /* ============================================================
-   HOST — 진행(프로젝터) 화면 : 흰 배경 + 검정 텍스트 (QuizN)
+   HOST — 진행(프로젝터) 화면 : 흰 배경 + 검정 텍스트
    ============================================================ */
 body.qn{background:#fff;color:var(--ink)}
 .qnstage{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
@@ -410,7 +410,7 @@ body.qnlobby::before{content:'';position:fixed;inset:0;z-index:-1;
 .tansrow.ok .mark{background:var(--ok);border-color:var(--ok);color:#fff}
 
 /* ============================================================
-   PLAY OPTIONS (퀴즈앤 플레이 옵션)
+   PLAY OPTIONS (플레이 옵션)
    ============================================================ */
 body.qnopt{background:linear-gradient(160deg,#FFB93B,#F98A2C 55%,#F2683C)}
 .qnoptstage{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;color:#fff;
@@ -2848,7 +2848,7 @@ var qrcode = function() {
 (function () {
 "use strict";
 /* ============================================================
-   러너웨이 라이브 퀴즈 150 — single-file live quiz (v2 · QuizN 스타일)
+   러너웨이 라이브 퀴즈 150 — single-file live quiz
    진행자 1 + 참여자 150 (Supabase Free: 동시 200 / 초당 100메시지)
    ============================================================ */
 
@@ -5545,7 +5545,7 @@ function renderHome() {
     + '<section class="hero card">'
     + '<span class="badge">강연 · 행사 · 수업</span>'
     + '<h1 class="mt10">150명이 한 화면에서<br><em>같이 풀고, 같이 고르는</em> 라이브 퀴즈</h1>'
-    + '<p>퀴즈앤처럼 직접 문제를 만들고, 참여자는 앱 설치 없이 QR과 PIN만으로 입장합니다. 선택형·OX·단답형·밸런스·투표·부저·설명 슬라이드까지 한 화면에서 진행하세요.</p>'
+    + '<p>직접 만든 문제로 최대 150명과 실시간 퀴즈를 진행해 보세요. 참여자는 앱 설치 없이 QR과 PIN만으로 입장하며, 선택형·OX·단답형·밸런스·투표·부저·설명 슬라이드까지 한 화면에서 운영할 수 있습니다.</p>'
     + '<div class="home-actions">'
     + '<button class="btn cta xl" type="button" data-act="show-new">+ 새 퀴즈 쇼 만들기</button>'
     + '<button class="btn xl" type="button" data-act="player-start">참여자로 입장</button>'
