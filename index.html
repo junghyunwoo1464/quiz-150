@@ -4345,7 +4345,9 @@ function hostQuestionHTML() {
       }).join('') + '</div>' : '')
       + '</div>';
   } else if (q.type === 'short') {
-    body = '<div id="liveText">' + textAnswersHostHTML(q, false) + '</div>';
+    body = '<div class="card pad center" style="margin-top:16px;box-shadow:none;background:#f8f9fa;max-width:640px;margin-left:auto;margin-right:auto">'
+      + '<b style="font-size:clamp(16px,1.8vw,22px)">✏️ 참여자들이 답을 입력하고 있습니다</b>'
+      + '<p class="fine mt10">정답 공개를 누르면 제출된 답변과 워드클라우드가 함께 공개됩니다.</p></div>';
   } else if (q.type === 'balance') {
     body = qnTilesHTML(q, Host.distribution(Host.qIndex, q), -1, ['#ED5565', '#318CFF']);
   } else if (q.type === 'vote') {
