@@ -266,6 +266,11 @@ body.qn{background:#fff;color:var(--ink)}
 .qntiles.c4{grid-template-columns:repeat(4,1fr)}
 .qntiles.c3{grid-template-columns:repeat(3,1fr)}
 .qntiles.c2{grid-template-columns:1fr 1fr}
+.qntiles.c5,.qntiles.c6{grid-template-columns:repeat(3,1fr)}
+.qntiles.c7,.qntiles.c8{grid-template-columns:repeat(4,1fr)}
+.qntiles.c9,.qntiles.c10{grid-template-columns:repeat(5,1fr)}
+.qntiles.many .qntile{min-height:clamp(56px,9vh,92px);font-size:clamp(13px,1.4vw,19px)}
+.qntiles.many .qnbararea{height:clamp(12px,4.5vh,42px)}
 .qntiles.ox{width:min(860px,76%);margin-left:auto;margin-right:auto}
 .qncell{display:flex;flex-direction:column;justify-content:flex-end;min-height:0}
 .qncount{display:flex;align-items:center;justify-content:center;gap:6px;font-size:clamp(13px,1.6vw,22px);font-weight:800;color:#191919;margin-bottom:clamp(4px,.7vh,9px)}
@@ -457,6 +462,7 @@ body.player{background:#fff}
 .pq{font-size:clamp(16px,4.6vw,20px);font-weight:800;text-align:center;padding:12px 18px 14px;line-height:1.38;letter-spacing:-.02em;word-break:keep-all}
 .qimgp{display:block;margin:0 auto 12px;max-height:24vh;max-width:100%;border-radius:12px;object-fit:contain;background:#fff;border:1px solid var(--line)}
 .ptiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px 14px;flex:1;align-content:stretch}
+.ptiles.many .ptile{min-height:clamp(56px,10vh,86px);padding:12px 10px;font-size:clamp(13px,3.8vw,16px)}
 .ptile{position:relative;border:0;border-radius:14px;color:#fff;display:grid;place-items:center;font-weight:800;
   font-size:clamp(15px,4.4vw,19px);line-height:1.28;min-height:clamp(96px,19vh,170px);padding:18px 12px;text-align:center;word-break:keep-all}
 .ptile .pnum{position:absolute;top:clamp(6px,1.4vh,12px);right:clamp(10px,3vw,16px);font-size:clamp(15px,3.8vw,19px);
@@ -2852,7 +2858,13 @@ var TILE = [
   { color: '#02ABB0' },
   { color: '#318CFF' },
   { color: '#F8AC59' },
-  { color: '#ED5565' }
+  { color: '#ED5565' },
+  { color: '#8E6CEF' },
+  { color: '#2ECC71' },
+  { color: '#FF6B9D' },
+  { color: '#1ABC9C' },
+  { color: '#5C6BC0' },
+  { color: '#E67E22' }
 ];
 var TYPE_LABEL = { quiz: '선택형', ox: 'OX형', short: '단답형', balance: '밸런스', vote: '투표', buzz: '스피드 부저', explain: '설명' };
 var TYPE_BADGE = { quiz: 'quiz', ox: 'ox', short: 'short', balance: 'vs', vote: 'vote', buzz: 'buzz', explain: 'explain' };
@@ -2981,7 +2993,8 @@ function normalizeQuestion(q, i) {
   var options = (Array.isArray(q.options) ? q.options : []).map(function (o) { return String(o == null ? '' : o); });
   if (type === 'ox') options = ['O', 'X'];
   if (type === 'buzz' || type === 'explain') options = [];
-  options = options.filter(function (o) { return o.trim() !== ''; }).slice(0, 4);
+  var maxOpt = type === 'vote' ? 10 : 4;
+  options = options.filter(function (o) { return o.trim() !== ''; }).slice(0, maxOpt);
   if (type === 'quiz' || type === 'vote') {
     if (!options.length) options = ['보기 1', '보기 2', '보기 3', '보기 4'];
     else while (options.length < 2) options.push('보기 ' + (options.length + 1));
@@ -4063,15 +4076,15 @@ function qnTilesHTML(q, dist, correctIndex, colors) {
     max = Math.max.apply(null, dist.concat([1]));
   }
   colors = colors || TILE.map(function (c) { return c.color; });
-  return '<div class="qntiles c' + q.options.length + '">' + q.options.map(function (o, i) {
+  return '<div class="qntiles c' + q.options.length + (q.options.length > 4 ? ' many' : '') + '">' + q.options.map(function (o, i) {
     var isC = correctIndex === i;
     var dim = correctIndex >= 0 && !isC;
     var n = dist ? (dist[i] || 0) : 0;
     return '<div class="qncell" data-i="' + i + '">'
       + (dist ? '<div class="qncount' + (n ? '' : ' zero') + '">' + (isC ? '<span class="qncheck">✓</span>' : '')
         + '<span class="cn">' + n + '</span>명</div>' : '')
-      + (dist ? '<div class="qnbararea"><div class="qnrise' + (n ? '' : ' zero') + '" style="height:' + (n ? Math.max(6, Math.round(n / max * 100)) : 0) + '%;background:' + colors[i] + '"></div></div>' : '')
-      + '<div class="qntile' + (dim ? ' dim' : '') + (isC ? ' correct' : '') + '" style="background:' + colors[i] + '">'
+      + (dist ? '<div class="qnbararea"><div class="qnrise' + (n ? '' : ' zero') + '" style="height:' + (n ? Math.max(6, Math.round(n / max * 100)) : 0) + '%;background:' + colors[i % colors.length] + '"></div></div>' : '')
+      + '<div class="qntile' + (dim ? ' dim' : '') + (isC ? ' correct' : '') + '" style="background:' + colors[i % colors.length] + '">'
       + '<span class="qnnum">' + (i + 1) + '</span>'
       + '<span class="qntxt">' + esc(o) + '</span>'
       + '</div></div>';
@@ -4498,9 +4511,9 @@ function optRowsHTML(q) {
     if (SCORED[q.type]) {
       var on = q.correctIndex === i;
       pick = '<button class="pick' + (on ? '' : ' off') + '" type="button" data-act="ed-pick" data-i="' + i + '" title="정답으로 지정"'
-        + ' style="background:' + colors[i] + '">' + (on ? '✓' : (i + 1)) + '</button>';
+        + ' style="background:' + colors[i % colors.length] + '">' + (on ? '✓' : (i + 1)) + '</button>';
     } else {
-      pick = '<span class="pick" style="background:' + colors[i] + '">' + (i + 1) + '</span>';
+      pick = '<span class="pick" style="background:' + colors[i % colors.length] + '">' + (i + 1) + '</span>';
     }
     var del = (q.type === 'quiz' || q.type === 'vote') && q.options.length > 2
       ? '<button class="del" type="button" data-act="ed-delopt" data-i="' + i + '" title="보기 삭제">✕</button>' : '';
@@ -4508,8 +4521,9 @@ function optRowsHTML(q) {
       + '<input class="input" data-ed="opt" data-i="' + i + '" value="' + esc(o) + '" maxlength="60" placeholder="보기 ' + (i + 1) + '">'
       + del + '</div>';
   }).join('');
-  var more = (q.type === 'quiz' || q.type === 'vote') && q.options.length < 4
-    ? '<button class="btn sm mt10" type="button" data-act="ed-addopt">+ 보기 추가</button>' : '';
+  var maxOpt = q.type === 'vote' ? 10 : 4;
+  var more = (q.type === 'quiz' || q.type === 'vote') && q.options.length < maxOpt
+    ? '<button class="btn sm mt10" type="button" data-act="ed-addopt">+ 보기 추가 (' + q.options.length + '/' + maxOpt + ')</button>' : '';
   return rows + more;
 }
 
@@ -4988,10 +5002,10 @@ function tileColorsFor(q) { return q.type === 'balance' ? ['#ED5565', '#318CFF']
 function playerTilesHTML(q, showText) {
   var colors = tileColorsFor(q);
   var locked = Player.submittedQ === s_index();
-  return '<div class="ptiles">' + q.options.map(function (o, i) {
+  return '<div class="ptiles' + (q.options.length > 4 ? ' many' : '') + '">' + q.options.map(function (o, i) {
     var chosen = locked && Player.choice === i;
     return '<button class="ptile' + (chosen ? ' sel' : '') + '" type="button" data-act="answer" data-i="' + i + '"'
-      + ' style="background:' + colors[i] + '"' + (locked ? ' disabled' : '') + '>'
+      + ' style="background:' + colors[i % colors.length] + '"' + (locked ? ' disabled' : '') + '>'
       + '<span class="pnum">' + (i + 1) + '</span>'
       + (showText ? '<span class="ptxt">' + esc(o) + '</span>' : '')
       + '</button>';
@@ -5726,7 +5740,8 @@ function onClick(e) {
       break;
     case 'ed-addopt':
       var q3 = curQ();
-      if (q3.options.length < 4) { q3.options.push(''); Shows.touch(curShow()); renderEditorPanel(); }
+      var maxOpt3 = q3.type === 'vote' ? 10 : 4;
+      if (q3.options.length < maxOpt3) { q3.options.push(''); Shows.touch(curShow()); renderEditorPanel(); }
       break;
     case 'ed-delopt':
       var q4 = curQ();
