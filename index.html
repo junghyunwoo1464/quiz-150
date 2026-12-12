@@ -2886,7 +2886,7 @@ var App = {
   screen: 'home',
   booted: false,
   cdnFail: false,
-  playSettings: { answerVisible: false, showRanking: true },
+  playSettings: { answerVisible: true, showRanking: true },
   mute: false
 };
 
@@ -3017,7 +3017,7 @@ function pointsFor(q, ms) {
   if (q.x2) base = base * 2;
   return base;
 }
-function defaultSettings() { return { answerVisible: false, showRanking: true }; }
+function defaultSettings() { return { answerVisible: true, showRanking: true }; }
 
 /* ---------------- 내 퀴즈 쇼 저장소 ---------------- */
 var SHOW_KEY = 'lq150-shows-v2';
@@ -3275,7 +3275,8 @@ function sbPlayer(code, pid, h) {
       return sbUnwrap(c.from('quiz_rooms').select('state,quiz').eq('code', code).maybeSingle());
     },
     fetchState: function () {
-      return sbUnwrap(c.from('quiz_rooms').select('state').eq('code', code).maybeSingle());
+      return sbUnwrap(c.from('quiz_rooms').select('state').eq('code', code).maybeSingle())
+        .then(function (r) { return r ? r.state : null; });
     },
     join: function (name) {
       return sbUnwrap(c.from('quiz_players').upsert({ room: code, pid: pid, name: name, seen_at: new Date().toISOString() }, { onConflict: 'room,pid' }))
@@ -3295,10 +3296,11 @@ function sbPlayer(code, pid, h) {
         });
     },
     listen: function (onLink) {
+      openChannel.code = code;
       setTimeout(function () {
         if (P.closed) return;
         chan = openChannel(function (s) { h.onState(s); }, onLink);
-      }, 150 + Math.random() * 1800);
+      }, 150 + Math.random() * 800);
       if (hb) clearInterval(hb);
       hb = setInterval(function () {
         try { c.from('quiz_players').update({ seen_at: new Date().toISOString() }).eq('room', code).eq('pid', pid).then(function () {}, function () {}); } catch (e) {}
@@ -4787,9 +4789,9 @@ var Player = {
       if (!self.active) return;
       var s = self.state;
       var quiet = Date.now() - (self.lastPush || 0);
-      var iv = 1500;
-      if (s && (s.phase === 'lobby' || s.phase === 'podium')) iv = 4000;
-      if (quiet < 4000) { self.pollT = setTimeout(run, 1500); return; }
+      var iv = 1200;
+      if (s && s.phase === 'podium') iv = 4000;
+      if (quiet < 3000) { self.pollT = setTimeout(run, 1200); return; }
       self.net.fetchState().then(function (st) { if (st) self.onState(st); }).catch(function () {}).then(function () {
         self.pollT = setTimeout(run, iv);
       });
