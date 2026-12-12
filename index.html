@@ -3070,6 +3070,84 @@ var Shows = {
     if (!ok) toast('이미지가 많아 브라우저 저장 공간이 부족합니다. JSON 내보내기로 백업해 두세요.', 4200);
     return ok;
   },
+  _pushTimers: {},
+  pushCloud: function (s, immediate) {
+    if (!s || !Auth.user || !sbReady()) return Promise.resolve(false);
+    var self = this;
+    clearTimeout(this._pushTimers[s.id]);
+    var run = function () {
+      var c = sbClient();
+      if (!c || !Auth.user) return Promise.resolve(false);
+      var payload = {
+        user_id: Auth.user.id,
+        id: s.id,
+        title: s.title,
+        data: { id: s.id, title: s.title, updatedAt: s.updatedAt, questions: s.questions, settings: s.settings },
+        updated_at: new Date(s.updatedAt || Date.now()).toISOString()
+      };
+      return c.from('quiz_shows').upsert(payload, { onConflict: 'user_id,id' }).then(function (res) {
+        return !res.error;
+      }).catch(function () { return false; });
+    };
+    if (immediate) return run();
+    this._pushTimers[s.id] = setTimeout(run, 800);
+    return Promise.resolve(true);
+  },
+  deleteCloud: function (id) {
+    if (!id || !Auth.user || !sbReady()) return Promise.resolve();
+    var c = sbClient();
+    if (!c) return Promise.resolve();
+    return c.from('quiz_shows').delete().eq('user_id', Auth.user.id).eq('id', id).catch(function () {});
+  },
+  syncFromCloud: function () {
+    if (!Auth.user || !sbReady()) return Promise.resolve(false);
+    var c = sbClient();
+    if (!c) return Promise.resolve(false);
+    var self = this;
+    Auth.syncing = true;
+    return c.from('quiz_shows').select('id,title,data,updated_at').eq('user_id', Auth.user.id)
+      .then(function (res) {
+        if (res.error) throw res.error;
+        var rows = res.data || [];
+        var cloudMap = {};
+        rows.forEach(function (r) {
+          var d = r.data || {};
+          d.id = r.id;
+          d.title = d.title || r.title;
+          cloudMap[r.id] = self.norm(d);
+        });
+        var localList = self.all().slice();
+        var merged = [];
+        var seen = {};
+        var toUpload = [];
+        localList.forEach(function (ls) {
+          seen[ls.id] = true;
+          var cs = cloudMap[ls.id];
+          if (cs) {
+            if ((cs.updatedAt || 0) >= (ls.updatedAt || 0)) merged.push(cs);
+            else { merged.push(ls); toUpload.push(ls); }
+          } else {
+            merged.push(ls);
+            if (!(rows.length > 0 && ls.title === '러너웨이 샘플 퀴즈' && localList.length === 1)) {
+              toUpload.push(ls);
+            }
+          }
+        });
+        rows.forEach(function (r) {
+          if (!seen[r.id]) merged.push(cloudMap[r.id]);
+        });
+        merged.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+        self.cache = merged;
+        self.save();
+        if (merged[0] && !self.get(lsGet(ACTIVE_KEY, ''))) self.setCurrent(merged[0].id);
+        Auth.syncing = false;
+        if (App.screen === 'home') renderHome();
+        return Promise.all(toUpload.map(function (s) { return self.pushCloud(s, true); })).then(function () { return true; });
+      }).catch(function () {
+        Auth.syncing = false;
+        return false;
+      });
+  },
   get: function (id) {
     var l = this.all();
     for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
@@ -3091,6 +3169,7 @@ var Shows = {
     this.all().unshift(s);
     this.save();
     this.setCurrent(s.id);
+    this.pushCloud(s, true);
     return s;
   },
   duplicate: function (id) {
@@ -3100,6 +3179,7 @@ var Shows = {
     var list = this.all();
     list.splice(list.indexOf(src) + 1, 0, cp);
     this.save();
+    this.pushCloud(cp, true);
     return cp;
   },
   remove: function (id) {
@@ -3107,6 +3187,7 @@ var Shows = {
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === id) {
         list.splice(i, 1);
+        this.deleteCloud(id);
         if (!list.length) { this.cache = null; lsDel(SHOW_KEY); this.migrate(); }
         else this.save();
         if (lsGet(ACTIVE_KEY, '') === id && this.all()[0]) this.setCurrent(this.all()[0].id);
@@ -3115,7 +3196,63 @@ var Shows = {
     }
     return false;
   },
-  touch: function (s) { if (!s) return; s.updatedAt = Date.now(); this.save(); }
+  touch: function (s) { if (!s) return; s.updatedAt = Date.now(); this.save(); this.pushCloud(s, false); }
+};
+
+/* ---------------- Auth (Supabase) ---------------- */
+var Auth = {
+  user: null,
+  syncing: false,
+  mode: 'login', // login | signup
+  init: function () {
+    var c = sbClient();
+    if (!c || !c.auth) return Promise.resolve();
+    var self = this;
+    c.auth.onAuthStateChange(function (_ev, sess) {
+      var prevId = self.user ? self.user.id : '';
+      self.user = (sess && sess.user) ? sess.user : null;
+      var newId = self.user ? self.user.id : '';
+      if (newId && newId !== prevId) Shows.syncFromCloud();
+      if (App.screen === 'home') renderHome();
+    });
+    return c.auth.getSession().then(function (res) {
+      var sess = res && res.data && res.data.session;
+      self.user = (sess && sess.user) ? sess.user : null;
+      if (self.user) return Shows.syncFromCloud();
+    }).catch(function () {});
+  },
+  errMsg: function (e) {
+    var m = (e && e.message) ? String(e.message) : '오류가 발생했습니다';
+    if (/invalid login credentials/i.test(m)) return '이메일 또는 비밀번호가 맞지 않아요.';
+    if (/already registered/i.test(m)) return '이미 가입된 이메일이에요. 로그인 탭으로 전환해 주세요.';
+    if (/at least 6 characters/i.test(m)) return '비밀번호는 6자 이상으로 입력해 주세요.';
+    if (/invalid email|unable to validate email/i.test(m)) return '올바른 이메일 주소를 입력해 주세요.';
+    return m;
+  },
+  signIn: function (email, pw) {
+    var c = sbClient();
+    if (!c || !c.auth) return Promise.reject(new Error('Supabase가 연결되어 있지 않습니다.'));
+    return c.auth.signInWithPassword({ email: email, password: pw }).then(function (res) {
+      if (res.error) throw res.error;
+      Auth.user = res.data.user;
+      return Shows.syncFromCloud();
+    });
+  },
+  signUp: function (email, pw) {
+    var c = sbClient();
+    if (!c || !c.auth) return Promise.reject(new Error('Supabase가 연결되어 있지 않습니다.'));
+    return c.auth.signUp({ email: email, password: pw }).then(function (res) {
+      if (res.error) throw res.error;
+      Auth.user = res.data.user;
+      return Shows.syncFromCloud();
+    });
+  },
+  signOut: function () {
+    var c = sbClient();
+    Auth.user = null;
+    if (!c || !c.auth) return Promise.resolve();
+    return c.auth.signOut().catch(function () {});
+  }
 };
 
 /* ---------------- Supabase config ---------------- */
@@ -4010,6 +4147,9 @@ function brandHTML() {
     + '<span><b>러너웨이 라이브 퀴즈 150</b><span class="sub">실시간 퀴즈 · 최대 150명</span></span>'
     + '</button>'
     + '<div class="topbar-actions">'
+    + (Auth.user
+      ? '<button class="chip fb" type="button" data-act="auth-open">☁️ ' + esc(Auth.user.email || '로그인됨') + '</button>'
+      : '<button class="chip" type="button" data-act="auth-open">로그인 · 클라우드 저장</button>')
     + '<span class="chip ' + (App.mode === 'sb' ? 'fb' : 'live') + '">' + (App.mode === 'sb' ? '실전 · Supabase' : '데모 · 연습') + '</span>'
     + '<button class="chip" type="button" data-act="settings">설정</button>'
     + '<button class="chip" type="button" data-act="help">사용 방법</button>'
@@ -5400,7 +5540,10 @@ function renderHome() {
     + '<button class="btn cta xl" type="button" data-act="show-new">+ 새 퀴즈 쇼 만들기</button>'
     + '<button class="btn xl" type="button" data-act="player-start">참여자로 입장</button>'
     + '</div>'
-    + '<p class="fine mt14">진행자 1명 + 참여자 ' + MAX_PLAYERS + '명 · Supabase 무료 플랜 한도 안에서 동작</p>'
+    + '<p class="fine mt14">진행자 1명 + 참여자 ' + MAX_PLAYERS + '명 · '
+    + (Auth.user ? '☁️ ' + esc(Auth.user.email) + ' 계정에 퀴즈가 자동 저장됩니다.' : '로그인하면 폰·PC·강의장 어디서든 만든 퀴즈를 바로 불러올 수 있어요.')
+    + '</p>'
+    + (!Auth.user ? '<div class="row mt10"><button class="btn sm" type="button" data-act="auth-open">로그인 / 회원가입</button></div>' : '')
     + '</section>'
     + '<div class="sech"><h2>내 퀴즈 쇼 <span class="muted" style="font-size:13px;font-weight:700">' + list.length + '개</span></h2>'
     + '<div class="row">'
@@ -5546,6 +5689,63 @@ var SCHEMA_HINT = 'create table if not exists public.quiz_rooms (\n'
   + 'create table if not exists public.quiz_players (...);\n'
   + 'create table if not exists public.quiz_answers (...);\n'
   + 'create table if not exists public.quiz_buzz (...);';
+
+function openAuth() {
+  if (Auth.user) {
+    openModal(
+      '<div class="modal-head"><h3>클라우드 계정</h3><button class="x" type="button" data-act="modal-close">✕</button></div>'
+      + '<p class="fine">로그인된 계정: <b>' + esc(Auth.user.email || '') + '</b></p>'
+      + '<p class="fine mt8">만든 퀴즈 쇼가 자동으로 저장되며, 다른 PC나 폰에서 같은 계정으로 로그인하면 그대로 불러옵니다.</p>'
+      + '<div class="row mt16">'
+      + '<button class="btn cta" type="button" data-act="auth-sync">지금 동기화</button>'
+      + '<button class="btn danger" type="button" data-act="auth-logout">로그아웃</button>'
+      + '<button class="btn" type="button" data-act="modal-close">닫기</button>'
+      + '</div>'
+    );
+    return;
+  }
+  var isSign = Auth.mode === 'signup';
+  openModal(
+    '<div class="modal-head"><h3>' + (isSign ? '회원가입' : '로그인') + ' · 클라우드 저장</h3><button class="x" type="button" data-act="modal-close">✕</button></div>'
+    + '<p class="fine">로그인하면 폰에서 만든 퀴즈를 PC·강의장에서도 그대로 불러올 수 있어요.</p>'
+    + '<div class="seg mt12">'
+    + '<button type="button" class="' + (!isSign ? 'on' : '') + '" data-act="auth-tab" data-mode="login">로그인</button>'
+    + '<button type="button" class="' + (isSign ? 'on' : '') + '" data-act="auth-tab" data-mode="signup">회원가입</button>'
+    + '</div>'
+    + '<label class="label">이메일</label>'
+    + '<input class="input" id="authEmail" type="email" autocomplete="email" placeholder="예: charisma0205@naver.com">'
+    + '<label class="label">비밀번호 (6자 이상)</label>'
+    + '<input class="input" id="authPw" type="password" autocomplete="' + (isSign ? 'new-password' : 'current-password') + '" placeholder="비밀번호 6자 이상">'
+    + '<div class="err hidden" id="authErr"></div>'
+    + '<div class="row mt16">'
+    + '<button class="btn cta" type="button" id="authGo" data-act="auth-submit">' + (isSign ? '가입하고 저장 시작' : '로그인') + '</button>'
+    + '<button class="btn" type="button" data-act="modal-close">취소</button>'
+    + '</div>'
+  );
+  setTimeout(function () { if ($('#authEmail')) $('#authEmail').focus(); }, 30);
+}
+
+function submitAuth() {
+  var email = ($('#authEmail') && $('#authEmail').value || '').trim();
+  var pw = ($('#authPw') && $('#authPw').value || '');
+  var errEl = $('#authErr');
+  var btn = $('#authGo');
+  if (!email || !pw) {
+    if (errEl) { errEl.textContent = '이메일과 비밀번호를 입력해 주세요.'; errEl.classList.remove('hidden'); }
+    return;
+  }
+  if (errEl) errEl.classList.add('hidden');
+  if (btn) { btn.disabled = true; btn.textContent = '처리 중...'; }
+  var fn = Auth.mode === 'signup' ? Auth.signUp(email, pw) : Auth.signIn(email, pw);
+  fn.then(function () {
+    closeModal();
+    renderHome();
+    toast(Auth.mode === 'signup' ? '가입 완료! 내 퀴즈가 클라우드에 저장됩니다.' : '로그인 완료! 클라우드 퀴즈를 불러왔습니다.');
+  }).catch(function (e) {
+    if (btn) { btn.disabled = false; btn.textContent = Auth.mode === 'signup' ? '가입하고 저장 시작' : '로그인'; }
+    if (errEl) { errEl.textContent = Auth.errMsg(e); errEl.classList.remove('hidden'); }
+  });
+}
 
 function openSettings() {
   var sb = App.mode === 'sb';
@@ -5730,6 +5930,24 @@ function onClick(e) {
       }
       break;
     case 'settings': openSettings(); break;
+    case 'auth-open': openAuth(); break;
+    case 'auth-tab':
+      Auth.mode = t.getAttribute('data-mode') === 'signup' ? 'signup' : 'login';
+      openAuth();
+      break;
+    case 'auth-submit': submitAuth(); break;
+    case 'auth-sync':
+      Shows.syncFromCloud().then(function (ok) {
+        closeModal();
+        toast(ok ? '클라우드와 동기화했습니다' : '동기화에 실패했습니다');
+      });
+      break;
+    case 'auth-logout':
+      Auth.signOut().then(function () {
+        closeModal(); renderHome();
+        toast('로그아웃했습니다');
+      });
+      break;
     case 'help': openHelp(); break;
     case 'modal-close': closeModal(); break;
     case 'mode':
@@ -5901,12 +6119,17 @@ function onClick(e) {
       break;
     case 'ed-save':
       Shows.save();
+      Shows.pushCloud(curShow(), true).then(function (ok) {
+        App.saveMsg = (ok ? '클라우드 저장 ' : '저장됨 ') + new Date().toTimeString().slice(0, 5);
+        if ($('#saveState')) $('#saveState').textContent = App.saveMsg;
+      });
       App.saveMsg = '저장됨 ' + new Date().toTimeString().slice(0, 5);
       if ($('#saveState')) $('#saveState').textContent = App.saveMsg;
-      toast('저장했습니다');
+      toast(Auth.user ? '클라우드에 저장했습니다' : '저장했습니다 (이 기기)');
       break;
     case 'ed-play':
       Shows.save();
+      Shows.pushCloud(curShow(), true);
       renderPlayOptions(curShow().id);
       break;
     case 'sample-reset':
@@ -6142,7 +6365,7 @@ function boot() {
 
   var room = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   if (room.length === 6) showJoin(room);
-  else renderHome();
+  else { renderHome(); Auth.init(); }
 
   if (/[?&]dev=1/.test(location.search)) {
     window.__LQ = {
