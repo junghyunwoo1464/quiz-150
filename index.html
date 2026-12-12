@@ -4954,6 +4954,8 @@ var Player = {
   totalPlayers: 0,
   qShownAt: 0,
   lastHostNow: 0,
+  draftText: '',
+  renderedQ: -9,
 
   hostNow: function () { return Date.now() - this.skew; },
 
@@ -5100,6 +5102,7 @@ var Player = {
     if (s.phase === 'question' && prevQ !== s.qIndex) {
       this.choice = -1;
       this.textSent = '';
+      this.draftText = '';
       this.lastMs = 0;
       this.submittedQ = -1;
       this.buzzedRound = '';
@@ -5454,7 +5457,7 @@ function playerShortHTML(q) {
       + '<p class="fine mt10">친구들이 입력하는 동안 잠시 기다려 주세요.</p></div>';
   }
   return '<form id="tForm" class="ptxtform" autocomplete="off">'
-    + '<input id="tInput" maxlength="100" placeholder="답을 입력하세요" enterkeyhint="send">'
+    + '<input id="tInput" maxlength="100" value="' + esc(Player.draftText || '') + '" placeholder="답을 입력하세요" enterkeyhint="send">'
     + '<button class="go" type="submit">제출하기</button>'
     + '</form>';
 }
@@ -5612,7 +5615,11 @@ function renderPlayer() {
   var app = $('#app');
   if (!app) return;
   var s = Player.state;
-  if (!s) { app.innerHTML = Player.error ? playerErrorHTML() : playerLoadingHTML(); return; }
+  if (!s) { Player.renderedQ = -9; app.innerHTML = Player.error ? playerErrorHTML() : playerLoadingHTML(); return; }
+  if (s.phase === 'question' && s.q && s.q.type === 'short' && Player.submittedQ !== s.qIndex && Player.renderedQ === s.qIndex && $('#tInput')) {
+    return;
+  }
+  Player.renderedQ = (s.phase === 'question' && s.q) ? s.qIndex : -9;
   if (s.phase === 'question' && s.q) app.innerHTML = playerQuestionHTML();
   else if (s.phase === 'reveal' && s.q) app.innerHTML = playerFeedbackHTML();
   else if (s.phase === 'explain') app.innerHTML = playerExplainHTML();
@@ -6407,7 +6414,9 @@ function scheduleSave() {
 }
 function onInput(e) {
   var t = e.target;
-  if (!t || !t.getAttribute) return;
+  if (!t) return;
+  if (t.id === 'tInput') { Player.draftText = t.value; return; }
+  if (!t.getAttribute) return;
   var key = t.getAttribute('data-ed');
   if (!key) return;
   if (key === 'showtitle') {
