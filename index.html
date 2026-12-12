@@ -3177,6 +3177,20 @@ function sbHost(code, h) {
   return waitRoomReady(code).then(function () {
     var c = sbClient();
     var chan = openChannel(function () {}, function (status) { if (h.onLink) h.onLink(status === 'SUBSCRIBED', status); });
+    var rch = null;
+    try {
+      rch = c.channel('lq150-roster:' + code)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'quiz_players', filter: 'room=eq.' + code }, function (payload) {
+          var row = payload && (payload.new || payload.old);
+          if (!row) return;
+          if (payload.eventType === 'DELETE') {
+            if (h.onLeave) h.onLeave(row.pid);
+          } else if (h.onJoin) {
+            h.onJoin(row.pid, row.name, row.seen_at ? Date.parse(row.seen_at) : Date.now());
+          }
+        })
+        .subscribe();
+    } catch (e) {}
     var H = {
       mode: 'sb',
       chan: chan,
@@ -3204,7 +3218,10 @@ function sbHost(code, h) {
       kick: function (pid) {
         return sbUnwrap(c.from('quiz_players').delete().eq('room', code).eq('pid', pid)).catch(function () {});
       },
-      close: function () { try { chan.stop(); } catch (e) {} }
+      close: function () {
+        try { chan.stop(); } catch (e) {}
+        try { if (rch) c.removeChannel(rch); } catch (e) {}
+      }
     };
     return H;
   });
@@ -3906,7 +3923,8 @@ var Host = {
           work = self.net.pollAnswers(self.qIndex).then(function (r) { self.applyAnswers(r); });
         }
       }
-      if (Date.now() - self.lastRoster > 3000) {
+      var rosterGap = self.phase === 'lobby' ? 1000 : 3000;
+      if (Date.now() - self.lastRoster > rosterGap) {
         self.lastRoster = Date.now();
         work = work.then(function () { return self.net.roster().then(function (r) { self.applyRoster(r); }); });
       }
@@ -3915,7 +3933,7 @@ var Host = {
         var iv;
         if (self.phase === 'question' && q && q.type === 'buzz' && self.buzzStart > 0 && !self.buzzClosed) iv = 350;
         else if (self.phase === 'question') iv = 1000;
-        else if (self.phase === 'lobby') iv = 2500;
+        else if (self.phase === 'lobby') iv = 1200;
         else iv = 4000;
         self.pollT = setTimeout(run, iv);
       });
