@@ -5942,7 +5942,7 @@ function mainTick() {
 function boot() {
   if (App.booted) return;
   App.booted = true;
-  App.mode = lsGet('lq150-mode', 'demo') === 'sb' ? 'sb' : 'demo';
+  App.mode = lsGet('lq150-mode', 'sb') === 'demo' ? 'demo' : 'sb';
   App.mute = !!lsGet('lq150-mute', false);
   var saved = lsGet('lq150-sb', null);
   if (saved && saved.url) { App.sbUrl = saved.url; App.sbKey = saved.key || ''; }
