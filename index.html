@@ -3026,7 +3026,7 @@ function pointsFor(q, ms) {
   if (!q) return 0;
   var base;
   if (!q.seconds) base = 500;
-  else base = Math.round(1000 * clamp(1 - (Math.max(0, ms) / (q.seconds * 1000)), 0, 1));
+  else base = Math.round(500 + 500 * clamp(1 - (Math.max(0, ms) / (q.seconds * 1000)), 0, 1));
   if (q.x2) base = base * 2;
   return base;
 }
@@ -4829,6 +4829,8 @@ var Player = {
   wrongCount: 0,
   countedQ: -9,
   totalPlayers: 0,
+  qShownAt: 0,
+  lastHostNow: 0,
 
   hostNow: function () { return Date.now() - this.skew; },
 
@@ -4965,7 +4967,13 @@ var Player = {
     this.lastPush = Date.now();
     this.connecting = false;
     this.error = '';
-    this.skew = Date.now() - (s.now || Date.now());
+    if (s.now && (!this.lastHostNow || s.now > this.lastHostNow)) {
+      this.lastHostNow = s.now;
+      this.skew = Date.now() - s.now;
+    }
+    if (s.phase === 'question' && (prevQ !== s.qIndex || prevPhase !== 'question')) {
+      this.qShownAt = Date.now();
+    }
     if (s.phase === 'question' && prevQ !== s.qIndex) {
       this.choice = -1;
       this.textSent = '';
@@ -5009,7 +5017,8 @@ var Player = {
     if (!s || s.phase !== 'question' || !s.q) return;
     if (this.submittedQ === s.qIndex) return;
     if (s.q.seconds && this.remaining() <= 0.05) { toast('시간이 끝났어요'); return; }
-    var ms = s.q.seconds ? clamp(this.hostNow() - s.startedAt, 0, s.q.seconds * 1000) : Math.max(0, this.hostNow() - s.startedAt);
+    var rawMs = this.qShownAt ? Math.max(0, Date.now() - this.qShownAt) : Math.max(0, this.hostNow() - s.startedAt);
+    var ms = s.q.seconds ? clamp(rawMs, 0, s.q.seconds * 1000) : rawMs;
     this.choice = idx;
     this.lastMs = ms;
     this.submittedQ = s.qIndex;
@@ -5026,7 +5035,8 @@ var Player = {
     var v = el ? String(el.value || '').trim() : '';
     if (!v) { toast('답을 입력해 주세요'); if (el) el.focus(); return; }
     if (s.q.seconds && this.remaining() <= 0.05) { toast('시간이 끝났어요'); return; }
-    var ms = s.q.seconds ? clamp(this.hostNow() - s.startedAt, 0, s.q.seconds * 1000) : Math.max(0, this.hostNow() - s.startedAt);
+    var rawMs = this.qShownAt ? Math.max(0, Date.now() - this.qShownAt) : Math.max(0, this.hostNow() - s.startedAt);
+    var ms = s.q.seconds ? clamp(rawMs, 0, s.q.seconds * 1000) : rawMs;
     this.textSent = v.slice(0, 100);
     this.lastMs = ms;
     this.submittedQ = s.qIndex;
