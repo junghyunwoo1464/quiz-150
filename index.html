@@ -2899,13 +2899,13 @@ var TILE = [
   { color: '#5C6BC0' },
   { color: '#E67E22' }
 ];
-var TYPE_LABEL = { quiz: '선택형', ox: 'OX형', short: '단답형', balance: '밸런스', vote: '투표', tap: '버튼 연타', buzz: '스피드 부저', explain: '설명' };
-var TYPE_BADGE = { quiz: 'quiz', ox: 'ox', short: 'short', balance: 'vs', vote: 'vote', tap: 'tap', buzz: 'buzz', explain: 'explain' };
-var TYPE_ICON = { quiz: '🎯', ox: '⭕', short: '✍️', balance: '⚖️', vote: '📊', tap: '🔥', buzz: '🔔', explain: '📄' };
-var TYPE_ORDER = ['quiz', 'ox', 'short', 'balance', 'vote', 'tap', 'buzz', 'explain'];
-var NO_ANSWER = { vote: 1, balance: 1, buzz: 1, explain: 1, tap: 1 };   // 정답 없는 유형
-var TIMED = { quiz: 1, ox: 1, balance: 1, vote: 1, short: 1, tap: 1 };
-var SCORED = { quiz: 1, ox: 1, short: 1, tap: 1 };
+var TYPE_LABEL = { quiz: '선택형', ox: 'OX형', short: '단답형', balance: '밸런스', vote: '투표', tap: '버튼 연타', typing: '타자 챔피언', buzz: '스피드 부저', explain: '설명' };
+var TYPE_BADGE = { quiz: 'quiz', ox: 'ox', short: 'short', balance: 'vs', vote: 'vote', tap: 'tap', typing: 'short', buzz: 'buzz', explain: 'explain' };
+var TYPE_ICON = { quiz: '🎯', ox: '⭕', short: '✍️', balance: '⚖️', vote: '📊', tap: '🔥', typing: '⌨️', buzz: '🔔', explain: '📄' };
+var TYPE_ORDER = ['quiz', 'ox', 'short', 'balance', 'vote', 'tap', 'typing', 'buzz', 'explain'];
+var NO_ANSWER = { vote: 1, balance: 1, buzz: 1, explain: 1, tap: 1, typing: 1 };   // 정답 없는 유형
+var TIMED = { quiz: 1, ox: 1, balance: 1, vote: 1, short: 1, tap: 1, typing: 1 };
+var SCORED = { quiz: 1, ox: 1, short: 1, tap: 1, typing: 1 };
 var TIME_PRESETS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120];     // 0 = 제한없음
 var AVATARS = ['🐻', '🐱', '🐶', '🐰', '🦊', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🦉', '🦄', '🐙', '🦖', '🐳'];
 
@@ -3026,7 +3026,7 @@ function normalizeQuestion(q, i) {
   var type = TYPE_LABEL[q.type] ? q.type : 'quiz';
   var options = (Array.isArray(q.options) ? q.options : []).map(function (o) { return String(o == null ? '' : o); });
   if (type === 'ox') options = ['O', 'X'];
-  if (type === 'buzz' || type === 'explain' || type === 'tap') options = [];
+  if (type === 'buzz' || type === 'explain' || type === 'tap' || type === 'typing') options = [];
   var maxOpt = type === 'vote' ? 10 : 4;
   options = options.filter(function (o) { return o.trim() !== ''; }).slice(0, maxOpt);
   if (type === 'quiz' || type === 'vote') {
@@ -3812,6 +3812,8 @@ var Host = {
     if (q.type === 'short') {
       correct = this.isTextCorrect(qi, bodyTxt);
       if (correct) gained = pointsFor(q, el);
+    } else if (q.type === 'typing') {
+      correct = (bodyTxt.trim() === String(q.body || '').trim());
     } else if (!NO_ANSWER[q.type]) {
       if (c >= 0 && c < q.options.length) correct = (c === q.correctIndex);
       if (correct) gained = pointsFor(q, el);
@@ -4039,11 +4041,32 @@ var Host = {
     }, this);
   },
 
+  awardTyping: function (qi) {
+    var q = this.questions[qi];
+    var b = this.bucket(qi);
+    var list = [];
+    for (var pid in b) {
+      if (b[pid].correct) list.push({ pid: pid, ms: Number(b[pid].ms) || 999999 });
+    }
+    list.sort(function (a, b) { return a.ms - b.ms; });
+    var mult = q && q.x2 ? 2 : 1;
+    list.forEach(function (row, idx) {
+      var p = this.players[row.pid];
+      if (!p) return;
+      var base = idx === 0 ? 1000 : (idx === 1 ? 800 : (idx === 2 ? 600 : 300));
+      var g = base * mult;
+      var oldG = b[row.pid].gained || 0;
+      b[row.pid].gained = g;
+      p.score = (p.score || 0) - oldG + g;
+    }, this);
+  },
+
   reveal: function () {
     if (this.phase !== 'question') return;
     var q = this.questions[this.qIndex];
     if (q && q.type === 'buzz') this.buzzClosed = true;
     if (q && q.type === 'tap') this.awardTap(this.qIndex);
+    if (q && q.type === 'typing') this.awardTyping(this.qIndex);
     this.phase = 'reveal';
     this.publish(true);
     this.render();
@@ -4180,13 +4203,14 @@ var Host = {
       if (!self.active) return;
       var work = Promise.resolve();
       var q = self.questions[self.qIndex];
-      if ((self.phase === 'question' || (self.phase === 'reveal' && q && q.type === 'tap')) && q) {
+      if ((self.phase === 'question' || (self.phase === 'reveal' && q && (q.type === 'tap' || q.type === 'typing'))) && q) {
         if (q.type === 'buzz') {
           if (self.buzzRound) work = self.net.pollBuzz(self.buzzRound).then(function (r) { self.applyBuzz(r); });
         } else {
           work = self.net.pollAnswers(self.qIndex).then(function (r) {
             self.applyAnswers(r);
             if (self.phase === 'reveal' && q.type === 'tap') { self.awardTap(self.qIndex); self.render(); }
+            if (self.phase === 'reveal' && q.type === 'typing') { self.awardTyping(self.qIndex); self.render(); }
           });
         }
       }
@@ -4416,7 +4440,7 @@ function hostQuestionHTML() {
   var q = Host.questions[Host.qIndex];
   if (!q) return '';
   var isBuzz = q.type === 'buzz';
-  var countPill = '<div class="qncountpill' + ((q.type === 'quiz' || q.type === 'ox' || q.type === 'vote' || q.type === 'balance' || q.type === 'tap') ? ' pushed' : '') + '">👤 <b id="ansCount">' + (isBuzz ? Host.onlineCount() : Host.answeredCount()) + '</b> / ' + Host.onlineCount() + '</div>';
+  var countPill = '<div class="qncountpill' + ((q.type === 'quiz' || q.type === 'ox' || q.type === 'vote' || q.type === 'balance' || q.type === 'tap' || q.type === 'typing') ? ' pushed' : '') + '">👤 <b id="ansCount">' + (isBuzz ? Host.onlineCount() : Host.answeredCount()) + '</b> / ' + Host.onlineCount() + '</div>';
   var body = '';
 
   if (isBuzz) {
@@ -4452,6 +4476,11 @@ function hostQuestionHTML() {
         + '</div>'
         + '</div>';
     }
+  } else if (q.type === 'typing') {
+    body = '<div class="card pad center" style="margin-top:16px;box-shadow:none;background:#f8faff;border:2px solid #c5d9ff;max-width:860px;margin-left:auto;margin-right:auto;border-radius:22px">'
+      + '<span class="badge" style="background:#dbeafe;color:#1d4ed8;font-size:13px;padding:6px 14px">⌨️ 아래 문장을 오타·띄어쓰기 없이 정확히 입력하세요</span>'
+      + '<div style="margin-top:16px;font-size:clamp(22px,2.8vw,38px);font-weight:900;line-height:1.45;color:#191919;word-break:keep-all">' + esc(q.body || '') + '</div>'
+      + '</div>';
   } else if (q.type === 'short') {
     body = '<div class="card pad center" style="margin-top:16px;box-shadow:none;background:#f8f9fa;max-width:640px;margin-left:auto;margin-right:auto">'
       + '<b style="font-size:clamp(16px,1.8vw,22px)">✏️ 참여자들이 답을 입력하고 있습니다</b>'
@@ -4617,6 +4646,46 @@ function hostRevealHTML() {
       + '<div class="qnstat"><span>평균 타수</span><b>' + fmtNum(avgT) + '타</b></div>'
       + '<div class="qnstat"><span>총 연타 합계</span><b>' + fmtNum(totalT) + '타</b></div>'
       + '<div class="qnstat"><span>참여 인원</span><b>' + tRows.length + '명</b></div>'
+      + '</div>';
+  } else if (q.type === 'typing') {
+    var bTyp = Host.answers[Host.qIndex] || {};
+    var yRows = [];
+    var sumMs = 0;
+    for (var ypid in bTyp) {
+      if (!bTyp[ypid].correct) continue;
+      var ym = Number(bTyp[ypid].ms) || 0;
+      sumMs += ym;
+      yRows.push({
+        pid: ypid,
+        name: bTyp[ypid].name || (Host.players[ypid] && Host.players[ypid].name) || '참가자',
+        ms: ym,
+        gained: bTyp[ypid].gained || 0
+      });
+    }
+    yRows.sort(function (a, b) { return a.ms - b.ms || (a.name < b.name ? -1 : 1); });
+    var yTop = yRows[0];
+    var avgMs = yRows.length ? Math.round(sumMs / yRows.length) : 0;
+
+    body = '<div style="margin:4px auto 14px;padding:16px 24px;border-radius:20px;background:#eef5ff;border:2px solid #93c5fd;text-align:center;max-width:780px">'
+      + '<div style="font-size:13.5px;font-weight:800;color:#1d4ed8">⌨️ 타자 챔피언 1위</div>'
+      + '<div style="font-size:clamp(22px,2.9vw,40px);font-weight:900;color:#191919;margin-top:2px">'
+      + (yTop ? esc(yTop.name) + ' <span style="color:#1d4ed8;font-size:.88em">(' + ms2s(yTop.ms) + ')</span>' : '성공한 참가자가 없습니다')
+      + '</div></div>'
+      + '<div class="qnlwrap" style="max-width:860px;margin:0 auto;width:100%">' + (yRows.length ? yRows.map(function (r, idx) {
+        return '<div class="qnlrow' + (idx === 0 ? ' top1' : '') + '">'
+          + '<span class="qnstar">★<b>' + (idx + 1) + '</b></span>'
+          + '<span class="qnav">' + (avatarFor(r.pid)) + '</span>'
+          + '<span class="qnlnm" style="font-size:clamp(15px,1.8vw,24px)">' + esc(r.name) + '</span>'
+          + '<span class="qnlsc" style="font-size:clamp(15px,1.8vw,24px)"><b style="color:#1d4ed8">' + ms2s(r.ms) + '</b>'
+          + (r.gained ? ' <span class="fine" style="font-size:.78em">(+' + fmtNum(r.gained) + '점)</span>' : '')
+          + '</span>'
+          + '</div>';
+      }).join('') : '<div class="qnlrow"><span class="qnlnm" style="color:#b3b8bf">시간 내 성공자가 없습니다</span></div>') + '</div>';
+
+    stats = '<div class="qnstatrow">'
+      + '<div class="qnstat"><span>1위 기록</span><b>' + (yTop ? ms2s(yTop.ms) : '-') + '</b></div>'
+      + '<div class="qnstat"><span>평균 기록</span><b>' + (yRows.length ? ms2s(avgMs) : '-') + '</b></div>'
+      + '<div class="qnstat"><span>성공 인원</span><b>' + yRows.length + '명</b></div>'
       + '</div>';
   } else if (q.type === 'vote') {
     var totalV = 0;
@@ -4985,6 +5054,10 @@ function editorPanelHTML() {
     html += '<div class="hint">부저는 진행자가 시작/마감을 조작합니다. 카운트다운은 3초.</div>';
   } else if (q.type === 'tap') {
     html += '<div class="hint">참여자들이 제한 시간 동안 버튼을 최대한 많이 누르는 배틀입니다. 종료 후 순위에 각 인원의 연타 수가 한눈에 공개됩니다.</div>';
+  } else if (q.type === 'typing') {
+    html += '<div class="field"><label>제시 문장 (오타·띄어쓰기 정확히 입력)</label>'
+      + '<textarea class="textarea" data-ed="body" maxlength="120" placeholder="예: 청렴은 거창한 구호가 아니라 아무도 보지 않을 때의 작은 정직에서 시작됩니다.">' + esc(q.body) + '</textarea>'
+      + '<div class="hint">복사·붙여넣기가 차단되며, 띄어쓰기까지 100% 일치해야 성공으로 인정되어 빠른 순으로 순위가 매겨집니다.</div></div>';
   } else {
     html += '<div class="field"><label>' + (q.type === 'balance' ? 'A / B 선택지' : '보기 (정답은 왼쪽 번호를 눌러 지정)') + '</label>'
       + '<div id="edOpts">' + optRowsHTML(q) + '</div></div>';
@@ -5341,6 +5414,21 @@ var Player = {
     if (s.q.seconds && this.remaining() <= 0.05) { toast('시간이 끝났어요'); return; }
     var rawMs = this.qShownAt ? Math.max(0, Date.now() - this.qShownAt) : Math.max(0, this.hostNow() - s.startedAt);
     var ms = s.q.seconds ? clamp(rawMs, 0, s.q.seconds * 1000) : rawMs;
+    if (s.q.type === 'typing') {
+      var target = String(s.q.body || '').trim();
+      if (v !== target) {
+        toast('오타 또는 띄어쓰기가 틀렸어요! 다시 확인하세요', 2500);
+        if (el) el.focus();
+        return;
+      }
+      this.textSent = v.slice(0, 120);
+      this.lastMs = ms;
+      this.submittedQ = s.qIndex;
+      renderPlayer();
+      smallBlip();
+      this.send({ qidx: s.qIndex, room: this.code, pid: this.pid, name: this.name, choice: 1, body: this.textSent, ms: Math.round(ms) });
+      return;
+    }
     this.textSent = v.slice(0, 100);
     this.lastMs = ms;
     this.submittedQ = s.qIndex;
@@ -5737,6 +5825,25 @@ function playerTapHTML(q) {
     + '</div>';
 }
 
+function playerTypingHTML(q) {
+  var done = Player.submittedQ === Player.state.qIndex;
+  if (done) {
+    return '<div class="pcard center" style="margin-top:8px;background:#eef5ff;border:2px solid #93c5fd">'
+      + '<div style="font-size:36px">⌨️</div>'
+      + '<b style="font-size:18px;color:#1d4ed8">정확히 입력 완료!</b>'
+      + '<p class="mt10" style="font-size:22px;font-weight:900;color:#191919">' + ms2s(Player.lastMs) + '</p>'
+      + '<p class="fine mt10">다른 친구들이 끝날 때까지 기다려 주세요.</p></div>';
+  }
+  return '<div class="pcard" style="margin-bottom:10px;background:#f8faff;border:1.5px solid #c5d9ff;user-select:none;-webkit-user-select:none">'
+    + '<div class="fine" style="color:#1d4ed8;font-weight:800;margin-bottom:6px">아래 문장을 오타·띄어쓰기 없이 입력하세요 (복사 불가)</div>'
+    + '<div style="font-size:17px;font-weight:900;line-height:1.5;color:#191919;word-break:keep-all;user-select:none;-webkit-user-select:none">' + esc(q.body || '') + '</div>'
+    + '</div>'
+    + '<form id="tForm" class="ptxtform" autocomplete="off">'
+    + '<input id="tInput" maxlength="120" value="' + esc(Player.draftText || '') + '" placeholder="여기에 똑같이 입력" enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onpaste="return false" oncopy="return false" oncut="return false" ondrop="return false">'
+    + '<button class="go" type="submit">완료!</button>'
+    + '</form>';
+}
+
 function playerQuestionHTML() {
   var s = Player.state, q = s.q;
   var rem = Player.remaining();
@@ -5745,9 +5852,11 @@ function playerQuestionHTML() {
 
   if (Player.submittedQ === s.qIndex && q.type !== 'buzz' && q.type !== 'tap') {
     if (q.type === 'short') body = playerShortHTML(q);
+    else if (q.type === 'typing') body = playerTypingHTML(q);
     else return playerPendingHTML(q);
   } else if (q.type === 'buzz') body = playerBuzzHTML(q);
   else if (q.type === 'tap') body = playerTapHTML(q);
+  else if (q.type === 'typing') body = playerTypingHTML(q);
   else if (q.type === 'short') body = playerShortHTML(q);
   else if (q.type === 'balance') body = playerBalanceHTML(q, showText);
   else if (q.type === 'ox') body = playerOXHTML(q);
@@ -5761,7 +5870,7 @@ function playerQuestionHTML() {
     ? '<div class="pbar' + (rem <= 5 ? ' low' : '') + '"><i id="pfill" style="width:' + clamp(rem / q.seconds * 100, 0, 100) + '%"></i></div>'
     : '<div class="pbar"><i style="width:0%"></i></div>';
 
-  var text = (showText || q.type === 'short' || q.type === 'tap')
+  var text = (showText || q.type === 'short' || q.type === 'tap' || q.type === 'typing')
     ? '<div class="pq">' + esc(q.text) + (q.x2 ? ' <span class="ppill" style="font-size:11px">X2</span>' : '') + '</div>'
       + (showText ? qImageP() : '')
     : '';
@@ -5776,6 +5885,15 @@ function playerFeedbackHTML() {
     return '<div class="pfb survey">'
       + '<div class="em">🔥</div>'
       + '<div class="msg">연타 배틀 종료!<br><b style="font-size:1.25em">' + fmtNum(cnt) + '타</b> 기록</div>'
+      + '<div class="pfbscore"><span>내 점수 ' + fmtNum(Player.myScore) + '점</span>'
+      + (Player.myRank ? '<span>' + Player.myRank + '위</span>' : '') + '</div>'
+      + '</div>';
+  }
+  if (q && q.type === 'typing') {
+    var okTyp = Player.submittedQ === s.qIndex;
+    return '<div class="pfb ' + (okTyp ? 'ok' : 'gray') + '">'
+      + '<div class="em">' + (okTyp ? '⌨️' : '⏰') + '</div>'
+      + '<div class="msg">' + (okTyp ? '타자 챔피언 성공!<br><b style="font-size:1.15em">' + ms2s(Player.lastMs) + '</b>' : '시간 초과!') + '</div>'
       + '<div class="pfbscore"><span>내 점수 ' + fmtNum(Player.myScore) + '점</span>'
       + (Player.myRank ? '<span>' + Player.myRank + '위</span>' : '') + '</div>'
       + '</div>';
@@ -5862,7 +5980,7 @@ function renderPlayer() {
   if (!app) return;
   var s = Player.state;
   if (!s) { Player.renderedQ = -9; app.innerHTML = Player.error ? playerErrorHTML() : playerLoadingHTML(); return; }
-  if (s.phase === 'question' && s.q && s.q.type === 'short' && Player.submittedQ !== s.qIndex && Player.renderedQ === s.qIndex && $('#tInput')) {
+  if (s.phase === 'question' && s.q && (s.q.type === 'short' || s.q.type === 'typing') && Player.submittedQ !== s.qIndex && Player.renderedQ === s.qIndex && $('#tInput')) {
     return;
   }
   if (s.phase === 'question' && s.q && s.q.type === 'tap' && Player.renderedQ === s.qIndex && $('#pTapBtn')) {
@@ -6507,6 +6625,7 @@ function onClick(e) {
       else if (nt === 'balance') { q1.options = [q1.options[0] || 'A 선택지', q1.options[1] || 'B 선택지']; q1.correctIndex = -1; if (!q1.seconds) q1.seconds = 20; }
       else if (nt === 'buzz' || nt === 'explain') { q1.options = []; q1.correctIndex = -1; q1.seconds = 0; q1.x2 = false; }
       else if (nt === 'tap') { q1.options = []; q1.correctIndex = -1; if (!q1.seconds) q1.seconds = 10; }
+      else if (nt === 'typing') { q1.options = []; q1.correctIndex = -1; if (!q1.seconds) q1.seconds = 30; if (!q1.body) q1.body = '청렴은 거창한 구호가 아니라 아무도 보지 않을 때의 작은 정직에서 시작됩니다.'; }
       else if (nt === 'short') { q1.correctIndex = -1; if (!q1.seconds) q1.seconds = 30; while (q1.options.length < 2) q1.options.push(''); }
       else {
         var hasOpt = q1.options.some(function (o) { return String(o || '').trim() !== ''; });
