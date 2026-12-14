@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="description" content="러너웨이 라이브 퀴즈 — 강연·행사용 실시간 퀴즈. 최대 190명까지 QR과 PIN으로 바로 참여하는 인터랙티브 퀴즈 쇼.">
 <title>러너웨이 라이브 퀴즈</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%231E3A8A%22/><text x=%2250%22 y=%2274%22 font-size=%2268%22 font-family=%22sans-serif%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22>Q</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23F5A623%22/><text x=%2250%22 y=%2274%22 font-size=%2268%22 font-family=%22sans-serif%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22>Q</text></svg>">
 <style>
 :root{
   --ink:#191919; --ink2:#3c4046; --muted:#8b9098; --line:#e5e7ea; --line2:#eff1f3;
-  --bg:#f4f6fa; --card:#ffffff;
-  --cta:#1E3A8A; --cta-d:#172554; --cta-soft:#eff6ff;
-  --dark:#0f172a; --dark2:#090d16;
-  --t1:#1E3A8A; --t2:#D97706; --t3:#0F766E; --t4:#BE123C;
+  --bg:#f5f6f7; --card:#ffffff;
+  --cta:#F5A623; --cta-d:#de8f08; --cta-soft:#fff4e0;
+  --dark:#34363a; --dark2:#24262a;
+  --t1:#02ABB0; --t2:#318CFF; --t3:#F8AC59; --t4:#ED5565;
   --ok-teal:#00B8D4; --bad-red:#EF5350;
   --ok:#0ca678; --bad:#e03131;
   --r:16px; --r2:12px;
@@ -50,7 +50,7 @@ img{max-width:100%}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 16px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
 .brand .mark{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;
-  background:linear-gradient(135deg,#1E3A8A,#0F172A);color:#FBBF24;box-shadow:0 6px 16px rgba(30,58,138,.28)}
+  background:linear-gradient(135deg,#FFC23D,var(--cta));box-shadow:0 6px 16px rgba(245,166,35,.32)}
 .brand b{display:block;font-size:15.5px;letter-spacing:-.02em;line-height:1.2}
 .brand span.sub{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px}
 button.brand{border:0;background:none;padding:0;text-align:left}
@@ -116,7 +116,7 @@ button.brand{border:0;background:none;padding:0;text-align:left}
 @media(min-width:1080px){.showgrid{grid-template-columns:repeat(3,1fr)}}
 .showcard{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh-s);overflow:hidden;display:flex;flex-direction:column}
 .showthumb{height:104px;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;color:#fff;
-  background:linear-gradient(120deg,#FFC23D,#D97706 55%,#F08C2E)}
+  background:linear-gradient(120deg,#FFC23D,#F5A623 55%,#F08C2E)}
 .showthumb .big{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1;opacity:.95}
 .showthumb .dots{display:flex;gap:5px}
 .showthumb .dots i{width:14px;height:14px;border-radius:4px;display:block;opacity:.9}
@@ -398,7 +398,7 @@ body.qnlobby::before{content:'';position:fixed;inset:0;z-index:-1;
 .buzzwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6vh,18px);min-height:0;text-align:center}
 .cdnum{font-size:clamp(70px,16vh,190px);font-weight:900;line-height:1;letter-spacing:-.05em;color:#111;font-variant-numeric:tabular-nums}
 .cdnum.go{color:var(--t1)}
-.winner .nm{font-size:clamp(30px,6vw,88px);font-weight:900;letter-spacing:-.04em;line-height:1.05;color:#D97706}
+.winner .nm{font-size:clamp(30px,6vw,88px);font-weight:900;letter-spacing:-.04em;line-height:1.05;color:#F5A623}
 .winner .tm{font-size:clamp(15px,2.2vw,30px);font-weight:800;color:#6b7078;font-variant-numeric:tabular-nums}
 .buzzlist{display:flex;gap:clamp(8px,1.4vw,18px);flex-wrap:wrap;justify-content:center;margin-top:4px}
 .buzzcard{background:#f7f8f9;border:1px solid var(--line);border-radius:14px;padding:clamp(8px,1.2vh,14px) clamp(14px,1.6vw,24px);min-width:clamp(110px,12vw,180px)}
@@ -528,11 +528,11 @@ body.player{background:#fff}
 .pseqgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:360px;margin:8px auto 0}
 .pseqbtn{aspect-ratio:1;border-radius:16px;background:#fff;border:2px solid #d5dbe4;box-shadow:0 4px 0 #d5dbe4;font-size:clamp(22px,6.5vw,30px);font-weight:900;color:#191919;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;transition:transform .06s,background .12s,border-color .12s}
 .pseqbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #d5dbe4}
-.pseqbtn.done{background:#eff6ff;border-color:#1E3A8A;color:#1E3A8A;box-shadow:none;opacity:.45;pointer-events:none}
+.pseqbtn.done{background:#e6f7f8;border-color:#02ABB0;color:#02ABB0;box-shadow:none;opacity:.45;pointer-events:none}
 .pseqbtn.err{background:#ffe5e5;border-color:#ED5565;color:#ED5565}
 .pordbar{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:4px 0 10px;padding:10px 12px;background:#f4f6f9;border-radius:14px;border:1.5px solid #e2e6ee}
 .pordslot{min-width:34px;height:34px;padding:0 8px;border-radius:10px;background:#fff;border:1.5px dashed #c6cdd8;font-size:15px;font-weight:900;color:#9aa2ae;display:inline-flex;align-items:center;justify-content:center}
-.pordslot.filled{background:#1E3A8A;border:1.5px solid #1E3A8A;color:#fff}
+.pordslot.filled{background:#02ABB0;border:1.5px solid #02ABB0;color:#fff}
 .ptile{position:relative}
 .pordbadge{position:absolute;top:8px;right:8px;background:#191919;color:#fff;font-size:12px;font-weight:900;padding:3px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.22)}
 .pcd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;flex:1;padding:20px;text-align:center}
@@ -2898,16 +2898,16 @@ var ADMIN_EMAIL = 'charisma0205@naver.com';
 function isAdmin() { return !!(Auth.user && String(Auth.user.email || '').toLowerCase() === ADMIN_EMAIL); }
 var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var TILE = [
-  { color: '#1E3A8A' },
-  { color: '#D97706' },
-  { color: '#0F766E' },
-  { color: '#BE123C' },
-  { color: '#4338CA' },
-  { color: '#0369A1' },
-  { color: '#B45309' },
-  { color: '#1D4ED8' },
-  { color: '#6D28D9' },
-  { color: '#047857' }
+  { color: '#02ABB0' },
+  { color: '#318CFF' },
+  { color: '#F8AC59' },
+  { color: '#ED5565' },
+  { color: '#8E6CEF' },
+  { color: '#2ECC71' },
+  { color: '#FF6B9D' },
+  { color: '#1ABC9C' },
+  { color: '#5C6BC0' },
+  { color: '#E67E22' }
 ];
 var TYPE_LABEL = { quiz: '선택형', order: '순서 맞추기', ox: 'OX형', short: '단답형', balance: '밸런스', vote: '투표', tap: '버튼 연타', typing: '타자 챔피언', seq: '순발력 터치', buzz: '스피드 부저', explain: '설명' };
 var TYPE_BADGE = { quiz: 'quiz', order: 'quiz', ox: 'ox', short: 'short', balance: 'vs', vote: 'vote', tap: 'tap', typing: 'short', seq: 'quiz', buzz: 'buzz', explain: 'explain' };
@@ -4513,12 +4513,12 @@ function hostQuestionHTML() {
       body = '<div class="taparena">'
         + '<div class="tapfire">🔢</div>'
         + '<div class="cdnum" id="tapCd">' + seqLeft + '</div>'
-        + '<p class="fine mt14" style="font-size:18px;font-weight:800;color:#1E3A8A">잠시 후 1 → 16 순발력 터치가 시작됩니다!</p>'
+        + '<p class="fine mt14" style="font-size:18px;font-weight:800;color:#02ABB0">잠시 후 1 → 16 순발력 터치가 시작됩니다!</p>'
         + '</div>';
     } else {
-      body = '<div class="card pad center" style="margin-top:16px;box-shadow:none;background:#eff6ff;border:2px solid #bfdbfe;max-width:740px;margin-left:auto;margin-right:auto;border-radius:22px">'
+      body = '<div class="card pad center" style="margin-top:16px;box-shadow:none;background:#e6f7f8;border:2px solid #99e2e5;max-width:740px;margin-left:auto;margin-right:auto;border-radius:22px">'
         + '<div style="font-size:48px">🔢</div>'
-        + '<b style="font-size:clamp(18px,2.2vw,28px);color:#1E3A8A">참여자들이 1부터 16까지 순서대로 터치 중!</b>'
+        + '<b style="font-size:clamp(18px,2.2vw,28px);color:#02ABB0">참여자들이 1부터 16까지 순서대로 터치 중!</b>'
         + '<p class="fine mt10" style="font-size:15px">16까지 가장 먼저 찍은 순서대로 순위와 점수가 매겨집니다.</p></div>';
     }
   } else if (q.type === 'typing') {
@@ -4580,7 +4580,7 @@ function textAnswersHostHTML(q, revealed) {
   if (revealed && Host.shortView !== 'list') {
     var maxN = Math.max.apply(null, groups.map(function (g) { return g.n; }).concat([1]));
     var minN = Math.min.apply(null, groups.map(function (g) { return g.n; }));
-    var palette = ['#1E3A8A', '#318CFF', '#F8AC59', '#ED5565', '#7C5CFC', '#10B981', '#EC4899'];
+    var palette = ['#02ABB0', '#318CFF', '#F8AC59', '#ED5565', '#7C5CFC', '#10B981', '#EC4899'];
     var arranged = [];
     groups.forEach(function (g, idx) {
       if (idx % 2 === 0) arranged.push(g);
@@ -4712,8 +4712,8 @@ function hostRevealHTML() {
     var avgMs = yRows.length ? Math.round(sumMs / yRows.length) : 0;
     var isSeq = q.type === 'seq';
 
-    body = '<div style="margin:4px auto 14px;padding:16px 24px;border-radius:20px;background:' + (isSeq ? '#eff6ff;border:2px solid #bfdbfe' : '#eef5ff;border:2px solid #93c5fd') + ';text-align:center;max-width:780px">'
-      + '<div style="font-size:13.5px;font-weight:800;color:' + (isSeq ? '#1E3A8A' : '#1d4ed8') + '">' + (isSeq ? '🔢 순발력 터치 1위' : '⌨️ 타자 챔피언 1위') + '</div>'
+    body = '<div style="margin:4px auto 14px;padding:16px 24px;border-radius:20px;background:' + (isSeq ? '#e6f7f8;border:2px solid #99e2e5' : '#eef5ff;border:2px solid #93c5fd') + ';text-align:center;max-width:780px">'
+      + '<div style="font-size:13.5px;font-weight:800;color:' + (isSeq ? '#02ABB0' : '#1d4ed8') + '">' + (isSeq ? '🔢 순발력 터치 1위' : '⌨️ 타자 챔피언 1위') + '</div>'
       + '<div style="font-size:clamp(22px,2.9vw,40px);font-weight:900;color:#191919;margin-top:2px">'
       + (yTop ? esc(yTop.name) + ' <span style="color:#1d4ed8;font-size:.88em">(' + ms2s(yTop.ms) + ')</span>' : '성공한 참가자가 없습니다')
       + '</div></div>'
@@ -4749,7 +4749,7 @@ function hostRevealHTML() {
       + '<div class="qnlwrap" style="max-width:860px;margin:0 auto;width:100%">' + vRows.map(function (r, idx) {
         var pct = totalV ? Math.round(r.count / totalV * 100) : 0;
         var isFirst = idx === 0 && r.count > 0;
-        return '<div class="qnlrow" style="' + (isFirst ? 'border-color:#D97706;background:#fffaf0' : '') + '">'
+        return '<div class="qnlrow" style="' + (isFirst ? 'border-color:#F5A623;background:#fffaf0' : '') + '">'
           + '<span class="qnstar" style="color:' + r.color + '">★<b>' + (idx + 1) + '</b></span>'
           + '<span class="qnlnm" style="font-size:clamp(15px,1.8vw,24px)">' + esc(r.text) + '</span>'
           + '<span class="qnlsc" style="font-size:clamp(14px,1.6vw,22px)">' + r.count + '표 <span style="color:#8b9098;font-size:.82em">(' + pct + '%)</span></span>'
@@ -4772,9 +4772,9 @@ function hostRevealHTML() {
     for (var oid in bOrd) { cntOrd++; if (bOrd[oid].correct) { okOrd++; gsumOrd += bOrd[oid].gained; } }
     var ordArr = q.correctOrder || [];
     var ordLabel = ordArr.map(function (idx) { return (idx + 1) + '번'; }).join(' → ');
-    body = '<div style="margin:4px auto 12px;padding:12px 20px;border-radius:16px;background:#eff6ff;border:2px solid #bfdbfe;text-align:center;max-width:780px">'
-      + '<div style="font-size:13px;font-weight:800;color:#1E3A8A">🔀 정답 순서</div>'
-      + '<div style="font-size:clamp(20px,2.5vw,32px);font-weight:900;color:#1E3A8A;margin-top:2px">' + esc(ordLabel) + '</div>'
+    body = '<div style="margin:4px auto 12px;padding:12px 20px;border-radius:16px;background:#e6f7f8;border:2px solid #99e2e5;text-align:center;max-width:780px">'
+      + '<div style="font-size:13px;font-weight:800;color:#02ABB0">🔀 정답 순서</div>'
+      + '<div style="font-size:clamp(20px,2.5vw,32px);font-weight:900;color:#02ABB0;margin-top:2px">' + esc(ordLabel) + '</div>'
       + '</div>'
       + '<div class="qntiles' + (q.options.length === 2 ? ' two' : '') + '">' + q.options.map(function (o, i) {
         var pos = ordArr.indexOf(i);
@@ -4849,7 +4849,7 @@ function hostLeaderboardHTML() {
 }
 
 function confettiHTML() {
-  var colors = ['#FF4D8D', '#FFD400', '#1E3A8A', '#318CFF', '#F8AC59', '#7BC043', '#8E6BFF', '#ED5565'];
+  var colors = ['#FF4D8D', '#FFD400', '#02ABB0', '#318CFF', '#F8AC59', '#7BC043', '#8E6BFF', '#ED5565'];
   var out = '';
   for (var i = 0; i < 46; i++) {
     var left = (i * 37 + 11) % 100;
@@ -5094,7 +5094,7 @@ function optRowsHTML(q) {
     var co = Array.isArray(q.correctOrder) ? q.correctOrder : [];
     var ordTxt = co.length ? co.map(function (idx) { return (idx + 1) + '번'; }).join(' → ') : '아직 지정되지 않음';
     ordBar = '<div class="mt10" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:#f4f6f9;border:1px solid #e2e6ee">'
-      + '<span style="font-size:13px;font-weight:800;color:#191919">정답 순서: <span style="color:#1E3A8A">' + esc(ordTxt) + '</span>'
+      + '<span style="font-size:13px;font-weight:800;color:#191919">정답 순서: <span style="color:#02ABB0">' + esc(ordTxt) + '</span>'
       + (co.length < q.options.length ? ' <span class="fine">(남은 번호를 눌러 주세요)</span>' : '') + '</span>'
       + '<button class="btn sm" type="button" data-act="ed-order-reset">순서 초기화</button>'
       + '</div>';
@@ -6021,14 +6021,14 @@ function playerSeqHTML(q) {
   if (prep > 0) {
     return '<div class="ptapwrap">'
       + '<div class="cdnum" id="pTapCd" style="margin:24px auto 8px">' + prep + '</div>'
-      + '<p class="fine center" style="font-size:17px;font-weight:800;color:#1E3A8A">곧 1 → 16 시작합니다! 준비!</p>'
+      + '<p class="fine center" style="font-size:17px;font-weight:800;color:#02ABB0">곧 1 → 16 시작합니다! 준비!</p>'
       + '<div class="pcard center mt14" style="opacity:.55;padding:18px;width:100%;max-width:300px"><b>대기 중...</b></div>'
       + '</div>';
   }
   if (Player.submittedQ === Player.state.qIndex) {
-    return '<div class="pcard center" style="margin-top:16px;background:#eff6ff;border:2px solid #bfdbfe">'
+    return '<div class="pcard center" style="margin-top:16px;background:#e6f7f8;border:2px solid #99e2e5">'
       + '<div style="font-size:40px">🔢</div>'
-      + '<b style="font-size:19px;color:#1E3A8A">1 → 16 완주 성공!</b>'
+      + '<b style="font-size:19px;color:#02ABB0">1 → 16 완주 성공!</b>'
       + '<p class="mt10" style="font-size:24px;font-weight:900;color:#191919">' + ms2s(Player.lastMs) + '</p>'
       + '<p class="fine mt10">다른 친구들이 끝날 때까지 기다려 주세요.</p></div>';
   }
@@ -6341,7 +6341,7 @@ function showCardHTML(s) {
   return '<div class="showcard">'
     + '<div class="showthumb">'
     + '<span class="big">Q ' + s.questions.length + '</span>'
-    + '<span class="dots"><i style="background:#1E3A8A"></i><i style="background:#318CFF"></i><i style="background:#F8AC59"></i><i style="background:#ED5565"></i></span>'
+    + '<span class="dots"><i style="background:#02ABB0"></i><i style="background:#318CFF"></i><i style="background:#F8AC59"></i><i style="background:#ED5565"></i></span>'
     + '</div>'
     + '<div class="showbody">'
     + '<h3>' + esc(s.title) + '</h3>'
