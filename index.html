@@ -530,6 +530,11 @@ body.player{background:#fff}
 .pseqbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #d5dbe4}
 .pseqbtn.done{background:#e6f7f8;border-color:#02ABB0;color:#02ABB0;box-shadow:none;opacity:.45;pointer-events:none}
 .pseqbtn.err{background:#ffe5e5;border-color:#ED5565;color:#ED5565}
+.pordbar{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:4px 0 10px;padding:10px 12px;background:#f4f6f9;border-radius:14px;border:1.5px solid #e2e6ee}
+.pordslot{min-width:34px;height:34px;padding:0 8px;border-radius:10px;background:#fff;border:1.5px dashed #c6cdd8;font-size:15px;font-weight:900;color:#9aa2ae;display:inline-flex;align-items:center;justify-content:center}
+.pordslot.filled{background:#02ABB0;border:1.5px solid #02ABB0;color:#fff}
+.ptile{position:relative}
+.pordbadge{position:absolute;top:8px;right:8px;background:#191919;color:#fff;font-size:12px;font-weight:900;padding:3px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.22)}
 .pcd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;flex:1;padding:20px;text-align:center}
 .pcd .n{font-size:clamp(84px,30vw,140px);font-weight:900;line-height:1;color:var(--t3);font-variant-numeric:tabular-nums}
 .pcard{margin:0 12px 12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--sh-s)}
@@ -2904,13 +2909,13 @@ var TILE = [
   { color: '#5C6BC0' },
   { color: '#E67E22' }
 ];
-var TYPE_LABEL = { quiz: '선택형', ox: 'OX형', short: '단답형', balance: '밸런스', vote: '투표', tap: '버튼 연타', typing: '타자 챔피언', seq: '순발력 터치', buzz: '스피드 부저', explain: '설명' };
-var TYPE_BADGE = { quiz: 'quiz', ox: 'ox', short: 'short', balance: 'vs', vote: 'vote', tap: 'tap', typing: 'short', seq: 'quiz', buzz: 'buzz', explain: 'explain' };
-var TYPE_ICON = { quiz: '🎯', ox: '⭕', short: '✍️', balance: '⚖️', vote: '📊', tap: '🔥', typing: '⌨️', seq: '🔢', buzz: '🔔', explain: '📄' };
-var TYPE_ORDER = ['quiz', 'ox', 'short', 'balance', 'vote', 'tap', 'typing', 'seq', 'buzz', 'explain'];
+var TYPE_LABEL = { quiz: '선택형', order: '순서 맞추기', ox: 'OX형', short: '단답형', balance: '밸런스', vote: '투표', tap: '버튼 연타', typing: '타자 챔피언', seq: '순발력 터치', buzz: '스피드 부저', explain: '설명' };
+var TYPE_BADGE = { quiz: 'quiz', order: 'quiz', ox: 'ox', short: 'short', balance: 'vs', vote: 'vote', tap: 'tap', typing: 'short', seq: 'quiz', buzz: 'buzz', explain: 'explain' };
+var TYPE_ICON = { quiz: '🎯', order: '🔀', ox: '⭕', short: '✍️', balance: '⚖️', vote: '📊', tap: '🔥', typing: '⌨️', seq: '🔢', buzz: '🔔', explain: '📄' };
+var TYPE_ORDER = ['quiz', 'order', 'ox', 'short', 'balance', 'vote', 'tap', 'typing', 'seq', 'buzz', 'explain'];
 var NO_ANSWER = { vote: 1, balance: 1, buzz: 1, explain: 1, tap: 1, typing: 1, seq: 1 };   // 정답 없는 유형
-var TIMED = { quiz: 1, ox: 1, balance: 1, vote: 1, short: 1, tap: 1, typing: 1, seq: 1 };
-var SCORED = { quiz: 1, ox: 1, short: 1, tap: 1, typing: 1, seq: 1 };
+var TIMED = { quiz: 1, order: 1, ox: 1, balance: 1, vote: 1, short: 1, tap: 1, typing: 1, seq: 1 };
+var SCORED = { quiz: 1, order: 1, ox: 1, short: 1, tap: 1, typing: 1, seq: 1 };
 var TIME_PRESETS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120];     // 0 = 제한없음
 var AVATARS = ['🐻', '🐱', '🐶', '🐰', '🦊', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🦉', '🦄', '🐙', '🦖', '🐳'];
 
@@ -3034,14 +3039,29 @@ function normalizeQuestion(q, i) {
   if (type === 'buzz' || type === 'explain' || type === 'tap' || type === 'typing' || type === 'seq') options = [];
   var maxOpt = type === 'vote' ? 10 : 4;
   options = options.filter(function (o) { return o.trim() !== ''; }).slice(0, maxOpt);
-  if (type === 'quiz' || type === 'vote') {
+  if (type === 'quiz' || type === 'vote' || type === 'order') {
     if (!options.length) options = ['보기 1', '보기 2', '보기 3', '보기 4'];
     else while (options.length < 2) options.push('보기 ' + (options.length + 1));
   }
   if (type === 'balance') { while (options.length < 2) options.push(options.length ? 'B 선택지' : 'A 선택지'); options = options.slice(0, 2); }
   var ci = typeof q.correctIndex === 'number' ? q.correctIndex : 0;
-  if (NO_ANSWER[type]) ci = -1;
+  if (NO_ANSWER[type] || type === 'order') ci = -1;
   else if (ci < 0 || ci >= options.length) ci = 0;
+  var co = [];
+  if (type === 'order') {
+    var rawCo = Array.isArray(q.correctOrder) ? q.correctOrder : [];
+    var seenCo = {};
+    for (var k = 0; k < rawCo.length; k++) {
+      var idxCo = Number(rawCo[k]);
+      if (!isNaN(idxCo) && idxCo >= 0 && idxCo < options.length && !seenCo[idxCo]) {
+        seenCo[idxCo] = true;
+        co.push(idxCo);
+      }
+    }
+    if (co.length !== options.length) {
+      co = options.map(function (_, idx) { return idx; });
+    }
+  }
   var answers = (Array.isArray(q.answers) ? q.answers : []).map(function (s) { return String(s == null ? '' : s).trim(); })
     .filter(function (s) { return s !== ''; });
   var rawOptImgs = Array.isArray(q.optImages) ? q.optImages : [];
@@ -3060,6 +3080,7 @@ function normalizeQuestion(q, i) {
     options: options,
     optImages: optImages,
     correctIndex: ci,
+    correctOrder: co,
     answers: answers,
     image: (typeof q.image === 'string' && q.image) ? q.image : '',
     seconds: secs,
@@ -3817,6 +3838,10 @@ var Host = {
     if (q.type === 'short') {
       correct = this.isTextCorrect(qi, bodyTxt);
       if (correct) gained = pointsFor(q, el);
+    } else if (q.type === 'order') {
+      var wantOrd = (q.correctOrder || []).map(function (idx) { return idx + 1; }).join('-');
+      correct = (wantOrd !== '' && bodyTxt.trim() === wantOrd);
+      if (correct) gained = pointsFor(q, el);
     } else if (q.type === 'typing') {
       correct = (bodyTxt.trim() === String(q.body || '').trim());
     } else if (q.type === 'seq') {
@@ -4148,7 +4173,8 @@ var Host = {
       type: q.type, text: q.text, body: q.body, options: q.options.slice(), seconds: q.seconds, x2: !!q.x2,
       hasImg: !!q.image,
       hasOptImg: !!(q.optImages && q.optImages.some(Boolean)),
-      correctIndex: (revealed && !NO_ANSWER[q.type]) ? q.correctIndex : -1,
+      correctIndex: (revealed && !NO_ANSWER[q.type] && q.type !== 'order') ? q.correctIndex : -1,
+      correctOrder: (revealed && q.type === 'order') ? (q.correctOrder || []).slice() : [],
       answers: (revealed && q.type === 'short') ? q.answers.slice() : []
     } : null;
     var buzz = null;
@@ -4445,7 +4471,7 @@ function hostQuestionHTML() {
   var q = Host.questions[Host.qIndex];
   if (!q) return '';
   var isBuzz = q.type === 'buzz';
-  var countPill = '<div class="qncountpill' + ((q.type === 'quiz' || q.type === 'ox' || q.type === 'vote' || q.type === 'balance' || q.type === 'tap' || q.type === 'typing' || q.type === 'seq') ? ' pushed' : '') + '">👤 <b id="ansCount">' + (isBuzz ? Host.onlineCount() : Host.answeredCount()) + '</b> / ' + Host.onlineCount() + '</div>';
+  var countPill = '<div class="qncountpill' + ((q.type === 'quiz' || q.type === 'order' || q.type === 'ox' || q.type === 'vote' || q.type === 'balance' || q.type === 'tap' || q.type === 'typing' || q.type === 'seq') ? ' pushed' : '') + '">👤 <b id="ansCount">' + (isBuzz ? Host.onlineCount() : Host.answeredCount()) + '</b> / ' + Host.onlineCount() + '</div>';
   var body = '';
 
   if (isBuzz) {
@@ -4740,6 +4766,30 @@ function hostRevealHTML() {
       + '<div class="qnstat"><span>A</span><b>' + a + '표</b></div>'
       + '<div class="qnstat"><span>B</span><b>' + b + '표</b></div></div>'
       + '<p class="center" style="font-size:clamp(15px,1.7vw,24px);font-weight:800;margin-top:8px">' + esc(win) + '</p>';
+  } else if (q.type === 'order') {
+    var bOrd = Host.answers[Host.qIndex] || {};
+    var okOrd = 0, gsumOrd = 0, cntOrd = 0;
+    for (var oid in bOrd) { cntOrd++; if (bOrd[oid].correct) { okOrd++; gsumOrd += bOrd[oid].gained; } }
+    var ordArr = q.correctOrder || [];
+    var ordLabel = ordArr.map(function (idx) { return (idx + 1) + '번'; }).join(' → ');
+    body = '<div style="margin:4px auto 12px;padding:12px 20px;border-radius:16px;background:#e6f7f8;border:2px solid #99e2e5;text-align:center;max-width:780px">'
+      + '<div style="font-size:13px;font-weight:800;color:#0f766e">🔀 정답 순서</div>'
+      + '<div style="font-size:clamp(20px,2.5vw,32px);font-weight:900;color:#0f766e;margin-top:2px">' + esc(ordLabel) + '</div>'
+      + '</div>'
+      + '<div class="qntiles' + (q.options.length === 2 ? ' two' : '') + '">' + q.options.map(function (o, i) {
+        var pos = ordArr.indexOf(i);
+        var optImg = q.optImages && q.optImages[i];
+        return '<div class="qntile" style="background:' + TILE[i % TILE.length].color + '">'
+          + '<span class="qnn">' + (i + 1) + '</span>'
+          + (optImg ? '<img class="qntimg" src="' + esc(optImg) + '" alt="">' : '')
+          + '<span class="qnt">' + esc(o) + '</span>'
+          + '<span class="qnc">' + (pos >= 0 ? (pos + 1) + '번째' : '-') + '</span>'
+          + '</div>';
+      }).join('') + '</div>';
+    stats = '<div class="qnstatrow">'
+      + '<div class="qnstat"><span>정답률</span><b>' + (cntOrd ? Math.round(okOrd / cntOrd * 100) : 0) + '%</b></div>'
+      + '<div class="qnstat"><span>평균</span><b>' + (okOrd ? Math.round(gsumOrd / okOrd) : 0) + '점</b></div>'
+      + '<div class="qnstat"><span>응답</span><b>' + cntOrd + '명</b></div></div>';
   } else {
     var b2 = Host.answers[Host.qIndex] || {};
     var correct = 0, gsum = 0, cnt = 0;
@@ -5015,14 +5065,18 @@ function optRowsHTML(q) {
   var colors = q.type === 'balance' ? ['#ED5565', '#318CFF'] : TILE.map(function (c) { return c.color; });
   var rows = q.options.map(function (o, i) {
     var pick = '';
-    if (SCORED[q.type]) {
+    if (q.type === 'order') {
+      var ordPos = Array.isArray(q.correctOrder) ? q.correctOrder.indexOf(i) : -1;
+      pick = '<button class="pick' + (ordPos >= 0 ? '' : ' off') + '" type="button" data-act="ed-pick" data-i="' + i + '" title="순서 지정"'
+        + ' style="background:' + colors[i % colors.length] + '">' + (ordPos >= 0 ? (ordPos + 1) + '순' : (i + 1)) + '</button>';
+    } else if (SCORED[q.type]) {
       var on = q.correctIndex === i;
       pick = '<button class="pick' + (on ? '' : ' off') + '" type="button" data-act="ed-pick" data-i="' + i + '" title="정답으로 지정"'
         + ' style="background:' + colors[i % colors.length] + '">' + (on ? '✓' : (i + 1)) + '</button>';
     } else {
       pick = '<span class="pick" style="background:' + colors[i % colors.length] + '">' + (i + 1) + '</span>';
     }
-    var del = (q.type === 'quiz' || q.type === 'vote') && q.options.length > 2
+    var del = (q.type === 'quiz' || q.type === 'vote' || q.type === 'order') && q.options.length > 2
       ? '<button class="del" type="button" data-act="ed-delopt" data-i="' + i + '" title="보기 삭제">✕</button>' : '';
     var optImg = (q.optImages && q.optImages[i]) ? q.optImages[i] : '';
     var imgBtn = '<button class="optimgbtn" type="button" data-act="ed-optimg" data-i="' + i + '" title="보기 이미지 올리기">'
@@ -5033,13 +5087,24 @@ function optRowsHTML(q) {
       + imgBtn + del + '</div>';
   }).join('');
   var maxOpt = q.type === 'vote' ? 10 : 4;
-  var more = (q.type === 'quiz' || q.type === 'vote') && q.options.length < maxOpt
+  var more = (q.type === 'quiz' || q.type === 'vote' || q.type === 'order') && q.options.length < maxOpt
     ? '<button class="btn sm mt10" type="button" data-act="ed-addopt">+ 보기 추가 (' + q.options.length + '/' + maxOpt + ')</button>' : '';
-  return rows + more;
+  var ordBar = '';
+  if (q.type === 'order') {
+    var co = Array.isArray(q.correctOrder) ? q.correctOrder : [];
+    var ordTxt = co.length ? co.map(function (idx) { return (idx + 1) + '번'; }).join(' → ') : '아직 지정되지 않음';
+    ordBar = '<div class="mt10" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:#f4f6f9;border:1px solid #e2e6ee">'
+      + '<span style="font-size:13px;font-weight:800;color:#191919">정답 순서: <span style="color:#02ABB0">' + esc(ordTxt) + '</span>'
+      + (co.length < q.options.length ? ' <span class="fine">(남은 번호를 눌러 주세요)</span>' : '') + '</span>'
+      + '<button class="btn sm" type="button" data-act="ed-order-reset">순서 초기화</button>'
+      + '</div>';
+  }
+  return rows + more + ordBar;
 }
 
 var TYPE_HINT = {
   quiz: '보기 2~4개 중 정답 하나. 정답이면 남은 시간에 비례해 최대 1,000점(빠를수록 높음).',
+  order: '보기 2~4개를 정답 순서대로 차례로 눌러 맞추는 문제. 순서가 모두 맞고 빠를수록 최대 1,000점.',
   ox: 'O / X 중 정답 하나. 참여자 화면에는 파란 O · 빨간 X 큰 버튼으로 나옵니다.',
   short: '참여자가 직접 입력합니다. 정답은 쉼표(,)로 여러 개. 앞뒤 공백·대소문자·문장부호는 무시합니다.',
   balance: 'A / B 두 가지 중 하나를 고르는 대결. 정답·점수 없이 표만 셉니다.',
@@ -5081,7 +5146,7 @@ function editorPanelHTML() {
       + '<textarea class="textarea" data-ed="body" maxlength="120" placeholder="예: 청렴은 거창한 구호가 아니라 아무도 보지 않을 때의 작은 정직에서 시작됩니다.">' + esc(q.body) + '</textarea>'
       + '<div class="hint">복사·붙여넣기가 차단되며, 띄어쓰기까지 100% 일치해야 성공으로 인정되어 빠른 순으로 순위가 매겨집니다.</div></div>';
   } else {
-    html += '<div class="field"><label>' + (q.type === 'balance' ? 'A / B 선택지' : '보기 (정답은 왼쪽 번호를 눌러 지정)') + '</label>'
+    html += '<div class="field"><label>' + (q.type === 'balance' ? 'A / B 선택지' : (q.type === 'order' ? '보기 (왼쪽 번호를 정답 순서대로 클릭)' : '보기 (정답은 왼쪽 번호를 눌러 지정)')) + '</label>'
       + '<div id="edOpts">' + optRowsHTML(q) + '</div></div>';
   }
 
@@ -5217,6 +5282,7 @@ var Player = {
   seqBoard: [],
   seqNext: 1,
   seqStartAt: 0,
+  orderPick: [],
 
   hostNow: function () { return Date.now() - this.skew; },
 
@@ -5228,6 +5294,11 @@ var Player = {
       var n = normText(this.textSent);
       for (var i = 0; i < (q.answers || []).length; i++) if (normText(q.answers[i]) === n) return 'correct';
       return 'wrong';
+    }
+    if (q.type === 'order') {
+      if (this.submittedQ !== s.qIndex) return 'miss';
+      var wantO = (q.correctOrder || []).map(function (idx) { return idx + 1; }).join('-');
+      return (wantO && this.textSent === wantO) ? 'correct' : 'wrong';
     }
     if (NO_ANSWER[q.type]) return 'survey';
     if (this.submittedQ !== s.qIndex) return 'miss';
@@ -5382,6 +5453,7 @@ var Player = {
       this.tapFinalSent = false;
       this.seqNext = 1;
       this.seqStartAt = 0;
+      this.orderPick = [];
       var arr = [];
       for (var k = 1; k <= 16; k++) arr.push(k);
       for (var k = arr.length - 1; k > 0; k--) {
@@ -5550,6 +5622,38 @@ var Player = {
       smallBlip();
       this.send({ qidx: s.qIndex, room: this.code, pid: this.pid, name: this.name, choice: 16, body: ms2s(ms), ms: Math.round(ms) });
     }
+  },
+
+  orderHit: function (idx) {
+    var s = this.state;
+    if (!s || s.phase !== 'question' || !s.q || s.q.type !== 'order') return;
+    if (this.submittedQ === s.qIndex) return;
+    if (s.q.seconds && this.remaining() <= 0.05) return;
+    if (!Array.isArray(this.orderPick)) this.orderPick = [];
+    if (this.orderPick.indexOf(idx) >= 0) return;
+    this.orderPick.push(idx);
+    try { smallBlip(); } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+    if (this.orderPick.length >= s.q.options.length) {
+      var ansStr = this.orderPick.map(function (i) { return i + 1; }).join('-');
+      var ms = this.qShownAt ? (Date.now() - this.qShownAt) : 1000;
+      if (s.q.seconds) ms = clamp(ms, 50, s.q.seconds * 1000);
+      this.textSent = ansStr;
+      this.lastMs = ms;
+      this.submittedQ = s.qIndex;
+      renderPlayer();
+      this.send({ qidx: s.qIndex, room: this.code, pid: this.pid, name: this.name, choice: 0, body: ansStr, ms: Math.round(ms) });
+    } else {
+      renderPlayer();
+    }
+  },
+
+  orderReset: function () {
+    var s = this.state;
+    if (!s || s.phase !== 'question' || !s.q || s.q.type !== 'order') return;
+    if (this.submittedQ === s.qIndex) return;
+    this.orderPick = [];
+    renderPlayer();
   },
 
   buzz: function () {
@@ -5938,6 +6042,33 @@ function playerSeqHTML(q) {
     + '</div>';
 }
 
+function playerOrderHTML(q, showText) {
+  var pick = Player.orderPick || [];
+  var total = q.options.length;
+  var slots = [];
+  for (var k = 0; k < total; k++) {
+    var has = k < pick.length;
+    slots.push('<span class="pordslot' + (has ? ' filled' : '') + '">' + (has ? (pick[k] + 1) : '?') + '</span>');
+  }
+  var bar = '<div class="pordbar">'
+    + slots.join('<span style="color:#9aa2ae;font-weight:900">→</span>')
+    + (pick.length > 0 ? '<button class="btn sm" type="button" data-act="order-reset" style="margin-left:6px">다시</button>' : '')
+    + '</div>';
+  var tiles = '<div class="ptiles' + (total === 2 ? ' two' : '') + '">' + q.options.map(function (o, i) {
+    var pos = pick.indexOf(i);
+    var c = TILE[i % TILE.length].color;
+    var optImg = q.optImages && q.optImages[i];
+    return '<button class="ptile' + (pos >= 0 ? ' sel' : '') + '" type="button" data-act="order-hit" data-i="' + i + '" style="background:' + c + '"'
+      + (pos >= 0 ? ' disabled' : '') + '>'
+      + (pos >= 0 ? '<span class="pordbadge">' + (pos + 1) + '순</span>' : '')
+      + '<span class="n">' + (i + 1) + '</span>'
+      + (optImg ? '<img class="ptimg" src="' + esc(optImg) + '" alt="">' : '')
+      + (showText ? '<span class="tx">' + esc(o) + '</span>' : '')
+      + '</button>';
+  }).join('') + '</div>';
+  return bar + tiles;
+}
+
 function playerQuestionHTML() {
   var s = Player.state, q = s.q;
   var rem = Player.remaining();
@@ -5956,6 +6087,7 @@ function playerQuestionHTML() {
   else if (q.type === 'short') body = playerShortHTML(q);
   else if (q.type === 'balance') body = playerBalanceHTML(q, showText);
   else if (q.type === 'ox') body = playerOXHTML(q);
+  else if (q.type === 'order') body = playerOrderHTML(q, showText);
   else body = playerTilesHTML(q, showText);
 
   var head = '<div class="ptop"><span>Q' + (s.qIndex + 1) + ' / ' + s.qTotal + '</span>'
@@ -6732,14 +6864,36 @@ function onClick(e) {
         var hasOpt = q1.options.some(function (o) { return String(o || '').trim() !== ''; });
         if (!hasOpt) q1.options = ['보기 1', '보기 2', '보기 3', '보기 4'];
         while (q1.options.length < 4) q1.options.push('보기 ' + (q1.options.length + 1));
-        if (q1.correctIndex < 0) q1.correctIndex = 0;
+        if (nt === 'order') {
+          q1.correctIndex = -1;
+          if (!Array.isArray(q1.correctOrder) || q1.correctOrder.length !== q1.options.length) {
+            q1.correctOrder = q1.options.map(function (_, idx) { return idx; });
+          }
+        } else {
+          if (q1.correctIndex < 0) q1.correctIndex = 0;
+        }
         if (!q1.seconds) q1.seconds = 20;
       }
       Shows.touch(curShow()); renderEditorPanel();
       break;
     case 'ed-pick':
       var q2 = curQ();
-      q2.correctIndex = i;
+      if (q2.type === 'order') {
+        if (!Array.isArray(q2.correctOrder) || q2.correctOrder.length >= q2.options.length) {
+          q2.correctOrder = [i];
+        } else {
+          var existsAt = q2.correctOrder.indexOf(i);
+          if (existsAt >= 0) q2.correctOrder = q2.correctOrder.slice(0, existsAt);
+          else q2.correctOrder.push(i);
+        }
+      } else {
+        q2.correctIndex = i;
+      }
+      Shows.touch(curShow()); renderEditorPanel();
+      break;
+    case 'ed-order-reset':
+      var q2r = curQ();
+      q2r.correctOrder = [];
       Shows.touch(curShow()); renderEditorPanel();
       break;
     case 'ed-addopt':
@@ -6749,6 +6903,10 @@ function onClick(e) {
         q3.options.push('');
         if (!Array.isArray(q3.optImages)) q3.optImages = [];
         q3.optImages.push('');
+        if (q3.type === 'order') {
+          if (!Array.isArray(q3.correctOrder)) q3.correctOrder = [];
+          q3.correctOrder.push(q3.options.length - 1);
+        }
         Shows.touch(curShow()); renderEditorPanel();
       }
       break;
@@ -6758,6 +6916,9 @@ function onClick(e) {
         q4.options.splice(i, 1);
         if (Array.isArray(q4.optImages)) q4.optImages.splice(i, 1);
         if (q4.correctIndex >= q4.options.length) q4.correctIndex = 0;
+        if (q4.type === 'order') {
+          q4.correctOrder = q4.options.map(function (_, idx) { return idx; });
+        }
         Shows.touch(curShow()); renderEditorPanel();
       }
       break;
@@ -6893,6 +7054,8 @@ function onClick(e) {
     case 'rejoin': showJoin(Player.code); break;
     case 'leave': Player.leave(); break;
     case 'answer': Player.answer(i); break;
+    case 'order-hit': Player.orderHit(i); break;
+    case 'order-reset': Player.orderReset(); break;
     case 'buzz': Player.buzz(); break;
     case 'tap-hit': if (Date.now() - lastTapPointer > 350) Player.tapHit(); break;
     case 'seq-hit': if (Date.now() - lastTapPointer > 350) Player.seqHit(i); break;
