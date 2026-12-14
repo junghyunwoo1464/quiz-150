@@ -525,6 +525,11 @@ body.player{background:#fff}
 .ptapbtn:active,.ptapbtn.hit{transform:scale(.92);box-shadow:0 6px 18px rgba(230,74,25,.3),inset 0 -2px 0 rgba(0,0,0,.2)}
 .ptapbtn .ic{font-size:clamp(44px,12vw,60px);line-height:1}
 .ptapbtn .tx{font-size:clamp(24px,7vw,34px);font-weight:900;letter-spacing:-.02em}
+.pseqgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:360px;margin:8px auto 0}
+.pseqbtn{aspect-ratio:1;border-radius:16px;background:#fff;border:2px solid #d5dbe4;box-shadow:0 4px 0 #d5dbe4;font-size:clamp(22px,6.5vw,30px);font-weight:900;color:#191919;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;transition:transform .06s,background .12s,border-color .12s}
+.pseqbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #d5dbe4}
+.pseqbtn.done{background:#e6f7f8;border-color:#02ABB0;color:#02ABB0;box-shadow:none;opacity:.45;pointer-events:none}
+.pseqbtn.err{background:#ffe5e5;border-color:#ED5565;color:#ED5565}
 .pcd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;flex:1;padding:20px;text-align:center}
 .pcd .n{font-size:clamp(84px,30vw,140px);font-weight:900;line-height:1;color:var(--t3);font-variant-numeric:tabular-nums}
 .pcard{margin:0 12px 12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--sh-s)}
@@ -2899,13 +2904,13 @@ var TILE = [
   { color: '#5C6BC0' },
   { color: '#E67E22' }
 ];
-var TYPE_LABEL = { quiz: '선택형', ox: 'OX형', short: '단답형', balance: '밸런스', vote: '투표', tap: '버튼 연타', typing: '타자 챔피언', buzz: '스피드 부저', explain: '설명' };
-var TYPE_BADGE = { quiz: 'quiz', ox: 'ox', short: 'short', balance: 'vs', vote: 'vote', tap: 'tap', typing: 'short', buzz: 'buzz', explain: 'explain' };
-var TYPE_ICON = { quiz: '🎯', ox: '⭕', short: '✍️', balance: '⚖️', vote: '📊', tap: '🔥', typing: '⌨️', buzz: '🔔', explain: '📄' };
-var TYPE_ORDER = ['quiz', 'ox', 'short', 'balance', 'vote', 'tap', 'typing', 'buzz', 'explain'];
-var NO_ANSWER = { vote: 1, balance: 1, buzz: 1, explain: 1, tap: 1, typing: 1 };   // 정답 없는 유형
-var TIMED = { quiz: 1, ox: 1, balance: 1, vote: 1, short: 1, tap: 1, typing: 1 };
-var SCORED = { quiz: 1, ox: 1, short: 1, tap: 1, typing: 1 };
+var TYPE_LABEL = { quiz: '선택형', ox: 'OX형', short: '단답형', balance: '밸런스', vote: '투표', tap: '버튼 연타', typing: '타자 챔피언', seq: '순발력 터치', buzz: '스피드 부저', explain: '설명' };
+var TYPE_BADGE = { quiz: 'quiz', ox: 'ox', short: 'short', balance: 'vs', vote: 'vote', tap: 'tap', typing: 'short', seq: 'quiz', buzz: 'buzz', explain: 'explain' };
+var TYPE_ICON = { quiz: '🎯', ox: '⭕', short: '✍️', balance: '⚖️', vote: '📊', tap: '🔥', typing: '⌨️', seq: '🔢', buzz: '🔔', explain: '📄' };
+var TYPE_ORDER = ['quiz', 'ox', 'short', 'balance', 'vote', 'tap', 'typing', 'seq', 'buzz', 'explain'];
+var NO_ANSWER = { vote: 1, balance: 1, buzz: 1, explain: 1, tap: 1, typing: 1, seq: 1 };   // 정답 없는 유형
+var TIMED = { quiz: 1, ox: 1, balance: 1, vote: 1, short: 1, tap: 1, typing: 1, seq: 1 };
+var SCORED = { quiz: 1, ox: 1, short: 1, tap: 1, typing: 1, seq: 1 };
 var TIME_PRESETS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120];     // 0 = 제한없음
 var AVATARS = ['🐻', '🐱', '🐶', '🐰', '🦊', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🦉', '🦄', '🐙', '🦖', '🐳'];
 
@@ -3026,7 +3031,7 @@ function normalizeQuestion(q, i) {
   var type = TYPE_LABEL[q.type] ? q.type : 'quiz';
   var options = (Array.isArray(q.options) ? q.options : []).map(function (o) { return String(o == null ? '' : o); });
   if (type === 'ox') options = ['O', 'X'];
-  if (type === 'buzz' || type === 'explain' || type === 'tap' || type === 'typing') options = [];
+  if (type === 'buzz' || type === 'explain' || type === 'tap' || type === 'typing' || type === 'seq') options = [];
   var maxOpt = type === 'vote' ? 10 : 4;
   options = options.filter(function (o) { return o.trim() !== ''; }).slice(0, maxOpt);
   if (type === 'quiz' || type === 'vote') {
@@ -3814,6 +3819,8 @@ var Host = {
       if (correct) gained = pointsFor(q, el);
     } else if (q.type === 'typing') {
       correct = (bodyTxt.trim() === String(q.body || '').trim());
+    } else if (q.type === 'seq') {
+      correct = (c === 16);
     } else if (!NO_ANSWER[q.type]) {
       if (c >= 0 && c < q.options.length) correct = (c === q.correctIndex);
       if (correct) gained = pointsFor(q, el);
@@ -3997,7 +4004,7 @@ var Host = {
     }
     this.qIndex = i;
     this.phase = (q.type === 'explain') ? 'explain' : 'question';
-    this.startedAt = Date.now() + (q.type === 'tap' ? 3000 : 0);
+    this.startedAt = Date.now() + ((q.type === 'tap' || q.type === 'seq') ? 3000 : 0);
     this.endsAt = (TIMED[q.type] && q.seconds) ? this.startedAt + q.seconds * 1000 : 0;
     this.buzzStart = 0; this.buzzOpen = false; this.buzzClosed = false; this.buzzRound = ''; this.buzzTop = []; this.buzzSig = '';
     this.bucket(i);
@@ -4066,7 +4073,7 @@ var Host = {
     var q = this.questions[this.qIndex];
     if (q && q.type === 'buzz') this.buzzClosed = true;
     if (q && q.type === 'tap') this.awardTap(this.qIndex);
-    if (q && q.type === 'typing') this.awardTyping(this.qIndex);
+    if (q && (q.type === 'typing' || q.type === 'seq')) this.awardTyping(this.qIndex);
     this.phase = 'reveal';
     this.publish(true);
     this.render();
@@ -4116,7 +4123,7 @@ var Host = {
   remaining: function () {
     if (this.phase !== 'question' || !this.endsAt) return 0;
     var q = this.questions[this.qIndex];
-    if (q && q.type === 'tap' && this.startedAt > Date.now()) return q.seconds || 0;
+    if (q && (q.type === 'tap' || q.type === 'seq') && this.startedAt > Date.now()) return q.seconds || 0;
     return Math.max(0, (this.endsAt - Date.now()) / 1000);
   },
 
@@ -4203,14 +4210,14 @@ var Host = {
       if (!self.active) return;
       var work = Promise.resolve();
       var q = self.questions[self.qIndex];
-      if ((self.phase === 'question' || (self.phase === 'reveal' && q && (q.type === 'tap' || q.type === 'typing'))) && q) {
+      if ((self.phase === 'question' || (self.phase === 'reveal' && q && (q.type === 'tap' || q.type === 'typing' || q.type === 'seq'))) && q) {
         if (q.type === 'buzz') {
           if (self.buzzRound) work = self.net.pollBuzz(self.buzzRound).then(function (r) { self.applyBuzz(r); });
         } else {
           work = self.net.pollAnswers(self.qIndex).then(function (r) {
             self.applyAnswers(r);
             if (self.phase === 'reveal' && q.type === 'tap') { self.awardTap(self.qIndex); self.render(); }
-            if (self.phase === 'reveal' && q.type === 'typing') { self.awardTyping(self.qIndex); self.render(); }
+            if (self.phase === 'reveal' && (q.type === 'typing' || q.type === 'seq')) { self.awardTyping(self.qIndex); self.render(); }
           });
         }
       }
@@ -4251,7 +4258,7 @@ var Host = {
         var rem2 = this.buzzStart ? (this.now() - this.buzzStart) : 0;
         if (this.buzzStart && !this.buzzClosed && rem2 > 25000) this.closeBuzz();
       } else if (TIMED[q.type] && q.seconds) {
-        if (q.type === 'tap') {
+        if (q.type === 'tap' || q.type === 'seq') {
           var tcd = $('#tapCd');
           if (this.startedAt > Date.now()) {
             var leftTap = Math.max(1, Math.ceil((this.startedAt - Date.now()) / 1000));
@@ -4440,7 +4447,7 @@ function hostQuestionHTML() {
   var q = Host.questions[Host.qIndex];
   if (!q) return '';
   var isBuzz = q.type === 'buzz';
-  var countPill = '<div class="qncountpill' + ((q.type === 'quiz' || q.type === 'ox' || q.type === 'vote' || q.type === 'balance' || q.type === 'tap' || q.type === 'typing') ? ' pushed' : '') + '">👤 <b id="ansCount">' + (isBuzz ? Host.onlineCount() : Host.answeredCount()) + '</b> / ' + Host.onlineCount() + '</div>';
+  var countPill = '<div class="qncountpill' + ((q.type === 'quiz' || q.type === 'ox' || q.type === 'vote' || q.type === 'balance' || q.type === 'tap' || q.type === 'typing' || q.type === 'seq') ? ' pushed' : '') + '">👤 <b id="ansCount">' + (isBuzz ? Host.onlineCount() : Host.answeredCount()) + '</b> / ' + Host.onlineCount() + '</div>';
   var body = '';
 
   if (isBuzz) {
@@ -4475,6 +4482,20 @@ function hostQuestionHTML() {
         + '<p class="fine mt10" style="color:#7a6040;font-size:14px;font-weight:700">참여자들이 화면을 미친 듯이 연타하고 있습니다!<br>시간이 끝나면 순위와 전원의 연타 수가 공개됩니다.</p>'
         + '</div>'
         + '</div>';
+    }
+  } else if (q.type === 'seq') {
+    if (Date.now() < Host.startedAt) {
+      var seqLeft = Math.max(1, Math.ceil((Host.startedAt - Date.now()) / 1000));
+      body = '<div class="taparena">'
+        + '<div class="tapfire">🔢</div>'
+        + '<div class="cdnum" id="tapCd">' + seqLeft + '</div>'
+        + '<p class="fine mt14" style="font-size:18px;font-weight:800;color:#02ABB0">잠시 후 1 → 16 순발력 터치가 시작됩니다!</p>'
+        + '</div>';
+    } else {
+      body = '<div class="card pad center" style="margin-top:16px;box-shadow:none;background:#e6f7f8;border:2px solid #99e2e5;max-width:740px;margin-left:auto;margin-right:auto;border-radius:22px">'
+        + '<div style="font-size:48px">🔢</div>'
+        + '<b style="font-size:clamp(18px,2.2vw,28px);color:#0f766e">참여자들이 1부터 16까지 순서대로 터치 중!</b>'
+        + '<p class="fine mt10" style="font-size:15px">16까지 가장 먼저 찍은 순서대로 순위와 점수가 매겨집니다.</p></div>';
     }
   } else if (q.type === 'typing') {
     body = '<div class="card pad center" style="margin-top:16px;box-shadow:none;background:#f8faff;border:2px solid #c5d9ff;max-width:860px;margin-left:auto;margin-right:auto;border-radius:22px">'
@@ -4647,7 +4668,7 @@ function hostRevealHTML() {
       + '<div class="qnstat"><span>총 연타 합계</span><b>' + fmtNum(totalT) + '타</b></div>'
       + '<div class="qnstat"><span>참여 인원</span><b>' + tRows.length + '명</b></div>'
       + '</div>';
-  } else if (q.type === 'typing') {
+  } else if (q.type === 'typing' || q.type === 'seq') {
     var bTyp = Host.answers[Host.qIndex] || {};
     var yRows = [];
     var sumMs = 0;
@@ -4665,9 +4686,10 @@ function hostRevealHTML() {
     yRows.sort(function (a, b) { return a.ms - b.ms || (a.name < b.name ? -1 : 1); });
     var yTop = yRows[0];
     var avgMs = yRows.length ? Math.round(sumMs / yRows.length) : 0;
+    var isSeq = q.type === 'seq';
 
-    body = '<div style="margin:4px auto 14px;padding:16px 24px;border-radius:20px;background:#eef5ff;border:2px solid #93c5fd;text-align:center;max-width:780px">'
-      + '<div style="font-size:13.5px;font-weight:800;color:#1d4ed8">⌨️ 타자 챔피언 1위</div>'
+    body = '<div style="margin:4px auto 14px;padding:16px 24px;border-radius:20px;background:' + (isSeq ? '#e6f7f8;border:2px solid #99e2e5' : '#eef5ff;border:2px solid #93c5fd') + ';text-align:center;max-width:780px">'
+      + '<div style="font-size:13.5px;font-weight:800;color:' + (isSeq ? '#0f766e' : '#1d4ed8') + '">' + (isSeq ? '🔢 순발력 터치 1위' : '⌨️ 타자 챔피언 1위') + '</div>'
       + '<div style="font-size:clamp(22px,2.9vw,40px);font-weight:900;color:#191919;margin-top:2px">'
       + (yTop ? esc(yTop.name) + ' <span style="color:#1d4ed8;font-size:.88em">(' + ms2s(yTop.ms) + ')</span>' : '성공한 참가자가 없습니다')
       + '</div></div>'
@@ -5054,6 +5076,8 @@ function editorPanelHTML() {
     html += '<div class="hint">부저는 진행자가 시작/마감을 조작합니다. 카운트다운은 3초.</div>';
   } else if (q.type === 'tap') {
     html += '<div class="hint">참여자들이 제한 시간 동안 버튼을 최대한 많이 누르는 배틀입니다. 종료 후 순위에 각 인원의 연타 수가 한눈에 공개됩니다.</div>';
+  } else if (q.type === 'seq') {
+    html += '<div class="hint">3·2·1 카운트다운 후 1부터 16까지 랜덤 배치된 숫자를 순서대로 가장 빨리 터치하는 순발력 배틀입니다.</div>';
   } else if (q.type === 'typing') {
     html += '<div class="field"><label>제시 문장 (오타·띄어쓰기 정확히 입력)</label>'
       + '<textarea class="textarea" data-ed="body" maxlength="120" placeholder="예: 청렴은 거창한 구호가 아니라 아무도 보지 않을 때의 작은 정직에서 시작됩니다.">' + esc(q.body) + '</textarea>'
@@ -5192,6 +5216,9 @@ var Player = {
   tapLastSent: 0,
   tapLastSyncAt: 0,
   tapFinalSent: false,
+  seqBoard: [],
+  seqNext: 1,
+  seqStartAt: 0,
 
   hostNow: function () { return Date.now() - this.skew; },
 
@@ -5217,7 +5244,7 @@ var Player = {
 
   tapPrepLeft: function () {
     var s = this.state;
-    if (!s || s.phase !== 'question' || !s.q || s.q.type !== 'tap' || !s.startedAt) return 0;
+    if (!s || s.phase !== 'question' || !s.q || (s.q.type !== 'tap' && s.q.type !== 'seq') || !s.startedAt) return 0;
     var left = s.startedAt - this.hostNow();
     return left > 0 ? Math.ceil(left / 1000) : 0;
   },
@@ -5225,7 +5252,7 @@ var Player = {
   remaining: function () {
     var s = this.state;
     if (!s || s.phase !== 'question' || !s.endsAt) return 0;
-    if (s.q && s.q.type === 'tap' && s.startedAt && this.hostNow() < s.startedAt) return s.q.seconds || 0;
+    if (s.q && (s.q.type === 'tap' || s.q.type === 'seq') && s.startedAt && this.hostNow() < s.startedAt) return s.q.seconds || 0;
     return Math.max(0, (s.endsAt - this.hostNow()) / 1000);
   },
 
@@ -5355,6 +5382,15 @@ var Player = {
       this.tapLastSent = 0;
       this.tapLastSyncAt = 0;
       this.tapFinalSent = false;
+      this.seqNext = 1;
+      this.seqStartAt = 0;
+      var arr = [];
+      for (var k = 1; k <= 16; k++) arr.push(k);
+      for (var k = arr.length - 1; k > 0; k--) {
+        var j = Math.floor(Math.random() * (k + 1));
+        var tmp = arr[k]; arr[k] = arr[j]; arr[j] = tmp;
+      }
+      this.seqBoard = arr;
       this.lastQ = s.qIndex;
       smallBlip();
     }
@@ -5482,6 +5518,40 @@ var Player = {
       qidx: s.qIndex, room: this.code, pid: this.pid, name: this.name,
       choice: this.tapCount || 0, body: (this.tapCount || 0) + '타', ms: this.tapCount || 0
     }, true);
+  },
+
+  seqHit: function (num) {
+    var s = this.state;
+    if (!s || s.phase !== 'question' || !s.q || s.q.type !== 'seq') return;
+    if (this.submittedQ === s.qIndex) return;
+    if (this.tapPrepLeft() > 0) return;
+    if (s.q.seconds && this.remaining() <= 0.05) return;
+    if (!this.seqStartAt) this.seqStartAt = Date.now();
+    if (num !== this.seqNext) {
+      var badBtn = $('#seqB' + num);
+      if (badBtn) {
+        badBtn.classList.add('err');
+        setTimeout(function () { badBtn.classList.remove('err'); }, 220);
+      }
+      try { if (navigator.vibrate) navigator.vibrate(35); } catch (e) {}
+      return;
+    }
+    var okBtn = $('#seqB' + num);
+    if (okBtn) okBtn.classList.add('done');
+    playTapBlip(num * 2);
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+    this.seqNext++;
+    var nxtEl = $('#pSeqNext');
+    if (nxtEl) nxtEl.textContent = this.seqNext <= 16 ? String(this.seqNext) : '완료!';
+    if (this.seqNext > 16) {
+      var rawMs = Math.max(100, this.hostNow() - s.startedAt);
+      var ms = s.q.seconds ? clamp(rawMs, 0, s.q.seconds * 1000) : rawMs;
+      this.lastMs = ms;
+      this.submittedQ = s.qIndex;
+      renderPlayer();
+      smallBlip();
+      this.send({ qidx: s.qIndex, room: this.code, pid: this.pid, name: this.name, choice: 16, body: ms2s(ms), ms: Math.round(ms) });
+    }
   },
 
   buzz: function () {
@@ -5844,6 +5914,32 @@ function playerTypingHTML(q) {
     + '</form>';
 }
 
+function playerSeqHTML(q) {
+  var prep = Player.tapPrepLeft();
+  if (prep > 0) {
+    return '<div class="ptapwrap">'
+      + '<div class="cdnum" id="pTapCd" style="margin:24px auto 8px">' + prep + '</div>'
+      + '<p class="fine center" style="font-size:17px;font-weight:800;color:#02ABB0">곧 1 → 16 시작합니다! 준비!</p>'
+      + '<div class="pcard center mt14" style="opacity:.55;padding:18px;width:100%;max-width:300px"><b>대기 중...</b></div>'
+      + '</div>';
+  }
+  if (Player.submittedQ === Player.state.qIndex) {
+    return '<div class="pcard center" style="margin-top:16px;background:#e6f7f8;border:2px solid #99e2e5">'
+      + '<div style="font-size:40px">🔢</div>'
+      + '<b style="font-size:19px;color:#0f766e">1 → 16 완주 성공!</b>'
+      + '<p class="mt10" style="font-size:24px;font-weight:900;color:#191919">' + ms2s(Player.lastMs) + '</p>'
+      + '<p class="fine mt10">다른 친구들이 끝날 때까지 기다려 주세요.</p></div>';
+  }
+  return '<div style="text-align:center;margin-bottom:6px">'
+    + '<span class="ppill" style="font-size:14px">다음 숫자 : <b id="pSeqNext" style="font-size:17px;margin-left:4px">' + (Player.seqNext || 1) + '</b></span>'
+    + '</div>'
+    + '<div class="pseqgrid" id="pSeqGrid">'
+    + (Player.seqBoard || []).map(function (n) {
+      return '<button type="button" class="pseqbtn' + (n < (Player.seqNext || 1) ? ' done' : '') + '" id="seqB' + n + '" data-act="seq-hit" data-i="' + n + '">' + n + '</button>';
+    }).join('')
+    + '</div>';
+}
+
 function playerQuestionHTML() {
   var s = Player.state, q = s.q;
   var rem = Player.remaining();
@@ -5853,9 +5949,11 @@ function playerQuestionHTML() {
   if (Player.submittedQ === s.qIndex && q.type !== 'buzz' && q.type !== 'tap') {
     if (q.type === 'short') body = playerShortHTML(q);
     else if (q.type === 'typing') body = playerTypingHTML(q);
+    else if (q.type === 'seq') body = playerSeqHTML(q);
     else return playerPendingHTML(q);
   } else if (q.type === 'buzz') body = playerBuzzHTML(q);
   else if (q.type === 'tap') body = playerTapHTML(q);
+  else if (q.type === 'seq') body = playerSeqHTML(q);
   else if (q.type === 'typing') body = playerTypingHTML(q);
   else if (q.type === 'short') body = playerShortHTML(q);
   else if (q.type === 'balance') body = playerBalanceHTML(q, showText);
@@ -5870,7 +5968,7 @@ function playerQuestionHTML() {
     ? '<div class="pbar' + (rem <= 5 ? ' low' : '') + '"><i id="pfill" style="width:' + clamp(rem / q.seconds * 100, 0, 100) + '%"></i></div>'
     : '<div class="pbar"><i style="width:0%"></i></div>';
 
-  var text = (showText || q.type === 'short' || q.type === 'tap' || q.type === 'typing')
+  var text = (showText || q.type === 'short' || q.type === 'tap' || q.type === 'typing' || q.type === 'seq')
     ? '<div class="pq">' + esc(q.text) + (q.x2 ? ' <span class="ppill" style="font-size:11px">X2</span>' : '') + '</div>'
       + (showText ? qImageP() : '')
     : '';
@@ -5889,11 +5987,12 @@ function playerFeedbackHTML() {
       + (Player.myRank ? '<span>' + Player.myRank + '위</span>' : '') + '</div>'
       + '</div>';
   }
-  if (q && q.type === 'typing') {
+  if (q && (q.type === 'typing' || q.type === 'seq')) {
     var okTyp = Player.submittedQ === s.qIndex;
+    var isSeqF = q.type === 'seq';
     return '<div class="pfb ' + (okTyp ? 'ok' : 'gray') + '">'
-      + '<div class="em">' + (okTyp ? '⌨️' : '⏰') + '</div>'
-      + '<div class="msg">' + (okTyp ? '타자 챔피언 성공!<br><b style="font-size:1.15em">' + ms2s(Player.lastMs) + '</b>' : '시간 초과!') + '</div>'
+      + '<div class="em">' + (okTyp ? (isSeqF ? '🔢' : '⌨️') : '⏰') + '</div>'
+      + '<div class="msg">' + (okTyp ? (isSeqF ? '1 → 16 완주!<br>' : '타자 챔피언 성공!<br>') + '<b style="font-size:1.15em">' + ms2s(Player.lastMs) + '</b>' : '시간 초과!') + '</div>'
       + '<div class="pfbscore"><span>내 점수 ' + fmtNum(Player.myScore) + '점</span>'
       + (Player.myRank ? '<span>' + Player.myRank + '위</span>' : '') + '</div>'
       + '</div>';
@@ -5986,6 +6085,9 @@ function renderPlayer() {
   if (s.phase === 'question' && s.q && s.q.type === 'tap' && Player.renderedQ === s.qIndex && $('#pTapBtn')) {
     return;
   }
+  if (s.phase === 'question' && s.q && s.q.type === 'seq' && Player.submittedQ !== s.qIndex && Player.renderedQ === s.qIndex && $('#pSeqGrid')) {
+    return;
+  }
   Player.renderedQ = (s.phase === 'question' && s.q) ? s.qIndex : -9;
   if (s.phase === 'question' && s.q) app.innerHTML = playerQuestionHTML();
   else if (s.phase === 'reveal' && s.q) app.innerHTML = playerFeedbackHTML();
@@ -6016,7 +6118,7 @@ function playerTick() {
     }
     return;
   }
-  if (s.q.type === 'tap') {
+  if (s.q.type === 'tap' || s.q.type === 'seq') {
     var pcd = $('#pTapCd');
     if (pcd) {
       var prep = Player.tapPrepLeft();
@@ -6625,6 +6727,7 @@ function onClick(e) {
       else if (nt === 'balance') { q1.options = [q1.options[0] || 'A 선택지', q1.options[1] || 'B 선택지']; q1.correctIndex = -1; if (!q1.seconds) q1.seconds = 20; }
       else if (nt === 'buzz' || nt === 'explain') { q1.options = []; q1.correctIndex = -1; q1.seconds = 0; q1.x2 = false; }
       else if (nt === 'tap') { q1.options = []; q1.correctIndex = -1; if (!q1.seconds) q1.seconds = 10; }
+      else if (nt === 'seq') { q1.options = []; q1.correctIndex = -1; if (!q1.seconds) q1.seconds = 30; }
       else if (nt === 'typing') { q1.options = []; q1.correctIndex = -1; if (!q1.seconds) q1.seconds = 30; if (!q1.body) q1.body = '청렴은 거창한 구호가 아니라 아무도 보지 않을 때의 작은 정직에서 시작됩니다.'; }
       else if (nt === 'short') { q1.correctIndex = -1; if (!q1.seconds) q1.seconds = 30; while (q1.options.length < 2) q1.options.push(''); }
       else {
@@ -6794,6 +6897,7 @@ function onClick(e) {
     case 'answer': Player.answer(i); break;
     case 'buzz': Player.buzz(); break;
     case 'tap-hit': if (Date.now() - lastTapPointer > 350) Player.tapHit(); break;
+    case 'seq-hit': if (Date.now() - lastTapPointer > 350) Player.seqHit(i); break;
     case 'lb-toggle':
       Player.showAllLb = !Player.showAllLb;
       renderPlayer();
@@ -6927,9 +7031,16 @@ function boot() {
 
   document.addEventListener('pointerdown', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-act="tap-hit"]') : null;
-    if (!t) return;
-    lastTapPointer = Date.now();
-    Player.tapHit();
+    if (t) {
+      lastTapPointer = Date.now();
+      Player.tapHit();
+      return;
+    }
+    var t2 = e.target && e.target.closest ? e.target.closest('[data-act="seq-hit"]') : null;
+    if (t2) {
+      lastTapPointer = Date.now();
+      Player.seqHit(Number(t2.getAttribute('data-i')));
+    }
   });
   document.addEventListener('click', onClick);
   document.addEventListener('submit', onSubmit);
