@@ -4024,22 +4024,22 @@ var Host = {
     var q = this.questions[qi];
     var b = this.bucket(qi);
     var list = [];
+    var maxCount = 0;
     for (var pid in b) {
-      list.push({ pid: pid, count: Number(b[pid].choice) || 0 });
+      var cnt = Number(b[pid].choice) || 0;
+      if (cnt > maxCount) maxCount = cnt;
+      list.push({ pid: pid, count: cnt });
     }
     list.sort(function (a, b) { return b.count - a.count; });
     var mult = q && q.x2 ? 2 : 1;
-    list.forEach(function (row, idx) {
+    list.forEach(function (row) {
       var p = this.players[row.pid];
       if (!p) return;
       var g = 0;
-      if (row.count > 0) {
-        if (idx === 0) g = 1000 * mult;
-        else if (idx === 1) g = 800 * mult;
-        else if (idx === 2) g = 600 * mult;
-        else if (idx < 5) g = 400 * mult;
-        else if (idx < 10) g = 200 * mult;
-        else g = 100 * mult;
+      if (row.count > 0 && maxCount > 0) {
+        var ratio = clamp(row.count / maxCount, 0, 1);
+        var base = Math.round(500 + 500 * ratio);
+        g = base * mult;
       }
       var oldG = b[row.pid].gained || 0;
       b[row.pid].gained = g;
@@ -4056,12 +4056,10 @@ var Host = {
       if (b[pid].correct) list.push({ pid: pid, ms: Number(b[pid].ms) || 999999 });
     }
     list.sort(function (a, b) { return a.ms - b.ms; });
-    var mult = q && q.x2 ? 2 : 1;
-    list.forEach(function (row, idx) {
+    list.forEach(function (row) {
       var p = this.players[row.pid];
       if (!p) return;
-      var base = idx === 0 ? 1000 : (idx === 1 ? 800 : (idx === 2 ? 600 : 300));
-      var g = base * mult;
+      var g = pointsFor(q, row.ms);
       var oldG = b[row.pid].gained || 0;
       b[row.pid].gained = g;
       p.score = (p.score || 0) - oldG + g;
