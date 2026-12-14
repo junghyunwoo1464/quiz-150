@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="러너웨이 라이브 퀴즈 150 — 강연·행사용 실시간 퀴즈. 최대 150명까지 QR과 PIN으로 바로 참여하는 인터랙티브 퀴즈 쇼.">
-<title>러너웨이 라이브 퀴즈 150</title>
+<meta name="description" content="러너웨이 라이브 퀴즈 — 강연·행사용 실시간 퀴즈. 최대 190명까지 QR과 PIN으로 바로 참여하는 인터랙티브 퀴즈 쇼.">
+<title>러너웨이 라이브 퀴즈</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23F5A623%22/><text x=%2250%22 y=%2274%22 font-size=%2268%22 font-family=%22sans-serif%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22>Q</text></svg>">
 <style>
 :root{
@@ -2883,7 +2883,7 @@ var qrcode = function() {
    진행자 1 + 참여자 150 (Supabase Free: 동시 200 / 초당 100메시지)
    ============================================================ */
 
-var MAX_PLAYERS = 150;
+var MAX_PLAYERS = 190;
 var ADMIN_EMAIL = 'charisma0205@naver.com';
 function isAdmin() { return !!(Auth.user && String(Auth.user.email || '').toLowerCase() === ADMIN_EMAIL); }
 var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -3395,7 +3395,7 @@ function sbHost(code, h) {
       },
       pollAnswers: function (qi) {
         return sbUnwrap(c.from('quiz_answers').select('id,pid,name,choice,body,ms')
-          .eq('room', code).eq('qidx', qi).order('id', { ascending: true }).limit(200));
+          .eq('room', code).eq('qidx', qi).order('id', { ascending: true }).limit(300));
       },
       pollBuzz: function (round) {
         return sbUnwrap(c.from('quiz_buzz').select('id,pid,name,ms,created_at')
@@ -3995,7 +3995,7 @@ var Host = {
     }
     this.qIndex = i;
     this.phase = (q.type === 'explain') ? 'explain' : 'question';
-    this.startedAt = Date.now();
+    this.startedAt = Date.now() + (q.type === 'tap' ? 3000 : 0);
     this.endsAt = (TIMED[q.type] && q.seconds) ? this.startedAt + q.seconds * 1000 : 0;
     this.buzzStart = 0; this.buzzOpen = false; this.buzzClosed = false; this.buzzRound = ''; this.buzzTop = []; this.buzzSig = '';
     this.bucket(i);
@@ -4092,6 +4092,8 @@ var Host = {
 
   remaining: function () {
     if (this.phase !== 'question' || !this.endsAt) return 0;
+    var q = this.questions[this.qIndex];
+    if (q && q.type === 'tap' && this.startedAt > Date.now()) return q.seconds || 0;
     return Math.max(0, (this.endsAt - Date.now()) / 1000);
   },
 
@@ -4225,6 +4227,17 @@ var Host = {
         var rem2 = this.buzzStart ? (this.now() - this.buzzStart) : 0;
         if (this.buzzStart && !this.buzzClosed && rem2 > 25000) this.closeBuzz();
       } else if (TIMED[q.type] && q.seconds) {
+        if (q.type === 'tap') {
+          var tcd = $('#tapCd');
+          if (this.startedAt > Date.now()) {
+            var leftTap = Math.max(1, Math.ceil((this.startedAt - Date.now()) / 1000));
+            if (tcd && Number(tcd.textContent) !== leftTap) { tcd.textContent = String(leftTap); smallBlip(); }
+          } else if (tcd) {
+            smallBlip();
+            this.render();
+            return;
+          }
+        }
         var rem = this.remaining();
         var p = clamp(rem / q.seconds * 100, 0, 100);
         var fill = $('#qnfill'), tm = $('#qntime');
@@ -4254,7 +4267,7 @@ function brandHTML() {
   return '<div class="topbar">'
     + '<button class="brand" type="button" data-act="home">'
     + '<span class="mark">Q</span>'
-    + '<span><b>러너웨이 라이브 퀴즈 150</b><span class="sub">실시간 퀴즈 · 최대 150명</span></span>'
+    + '<span><b>러너웨이 라이브 퀴즈</b><span class="sub">실시간 퀴즈 · 최대 ' + MAX_PLAYERS + '명</span></span>'
     + '</button>'
     + '<div class="topbar-actions">'
     + (isAdmin()
@@ -4421,15 +4434,24 @@ function hostQuestionHTML() {
       }).join('') + '</div>' : '')
       + '</div>';
   } else if (q.type === 'tap') {
-    var totalTaps = Host.totalTaps();
-    body = '<div class="taparena">'
-      + '<div class="tapfire">🔥</div>'
-      + '<div class="card pad center" style="max-width:580px;margin:0 auto;box-shadow:none;background:#fffaf0;border:2px solid #ffd88a;border-radius:24px">'
-      + '<span class="badge" style="background:#ffe8cc;color:#d9480f;font-size:13px;padding:6px 14px">실시간 전체 연타 합계</span>'
-      + '<div class="taplive" style="margin-top:10px"><span id="tapTotalLive">' + fmtNum(totalTaps) + '</span>타</div>'
-      + '<p class="fine mt10" style="color:#7a6040;font-size:14px;font-weight:700">참여자들이 화면을 미친 듯이 연타하고 있습니다!<br>시간이 끝나면 순위와 전원의 연타 수가 공개됩니다.</p>'
-      + '</div>'
-      + '</div>';
+    if (Date.now() < Host.startedAt) {
+      var tapLeft = Math.max(1, Math.ceil((Host.startedAt - Date.now()) / 1000));
+      body = '<div class="taparena">'
+        + '<div class="tapfire">🔥</div>'
+        + '<div class="cdnum" id="tapCd">' + tapLeft + '</div>'
+        + '<p class="fine mt14" style="font-size:18px;font-weight:800;color:#d9480f">잠시 후 연타 배틀이 시작됩니다! 준비하세요!</p>'
+        + '</div>';
+    } else {
+      var totalTaps = Host.totalTaps();
+      body = '<div class="taparena">'
+        + '<div class="tapfire">🔥</div>'
+        + '<div class="card pad center" style="max-width:580px;margin:0 auto;box-shadow:none;background:#fffaf0;border:2px solid #ffd88a;border-radius:24px">'
+        + '<span class="badge" style="background:#ffe8cc;color:#d9480f;font-size:13px;padding:6px 14px">실시간 전체 연타 합계</span>'
+        + '<div class="taplive" style="margin-top:10px"><span id="tapTotalLive">' + fmtNum(totalTaps) + '</span>타</div>'
+        + '<p class="fine mt10" style="color:#7a6040;font-size:14px;font-weight:700">참여자들이 화면을 미친 듯이 연타하고 있습니다!<br>시간이 끝나면 순위와 전원의 연타 수가 공개됩니다.</p>'
+        + '</div>'
+        + '</div>';
+    }
   } else if (q.type === 'short') {
     body = '<div class="card pad center" style="margin-top:16px;box-shadow:none;background:#f8f9fa;max-width:640px;margin-left:auto;margin-right:auto">'
       + '<b style="font-size:clamp(16px,1.8vw,22px)">✏️ 참여자들이 답을 입력하고 있습니다</b>'
@@ -5120,9 +5142,17 @@ var Player = {
     return this.outcome() === 'correct' ? pointsFor(q, this.lastMs) : 0;
   },
 
+  tapPrepLeft: function () {
+    var s = this.state;
+    if (!s || s.phase !== 'question' || !s.q || s.q.type !== 'tap' || !s.startedAt) return 0;
+    var left = s.startedAt - this.hostNow();
+    return left > 0 ? Math.ceil(left / 1000) : 0;
+  },
+
   remaining: function () {
     var s = this.state;
     if (!s || s.phase !== 'question' || !s.endsAt) return 0;
+    if (s.q && s.q.type === 'tap' && s.startedAt && this.hostNow() < s.startedAt) return s.q.seconds || 0;
     return Math.max(0, (s.endsAt - this.hostNow()) / 1000);
   },
 
@@ -5335,6 +5365,7 @@ var Player = {
   tapHit: function () {
     var s = this.state;
     if (!s || s.phase !== 'question' || !s.q || s.q.type !== 'tap') return;
+    if (this.tapPrepLeft() > 0) return;
     if (s.q.seconds && this.remaining() <= 0.05) return;
     this.tapCount = (this.tapCount || 0) + 1;
     var el = $('#pTapNum');
@@ -5683,6 +5714,14 @@ function playerPendingHTML(q) {
 }
 
 function playerTapHTML(q) {
+  var prep = Player.tapPrepLeft();
+  if (prep > 0) {
+    return '<div class="ptapwrap">'
+      + '<div class="cdnum" id="pTapCd" style="margin:24px auto 8px">' + prep + '</div>'
+      + '<p class="fine center" style="font-size:17px;font-weight:800;color:#d9480f">곧 시작합니다! 손가락 준비!</p>'
+      + '<div class="pcard center mt14" style="opacity:.55;padding:18px;width:100%;max-width:300px"><b>대기 중...</b></div>'
+      + '</div>';
+  }
   var rem = Player.remaining();
   if (q.seconds && rem <= 0.05) {
     return '<div class="pcard center" style="margin-top:24px"><div style="font-size:40px">🔥</div>'
@@ -5859,6 +5898,14 @@ function playerTick() {
     }
     return;
   }
+  if (s.q.type === 'tap') {
+    var pcd = $('#pTapCd');
+    if (pcd) {
+      var prep = Player.tapPrepLeft();
+      if (prep <= 0) { smallBlip(); renderPlayer(); return; }
+      if (Number(pcd.textContent) !== prep) pcd.textContent = String(prep);
+    }
+  }
   if (!s.q.seconds) return;
   var rem = Player.remaining();
   var pct = clamp(rem / s.q.seconds * 100, 0, 100);
@@ -5910,8 +5957,8 @@ function renderHome() {
     + '<div class="home">'
     + '<section class="hero card">'
     + '<span class="badge">강연 · 행사 · 수업</span>'
-    + '<h1 class="mt10">150명이 한 화면에서<br><em>같이 풀고, 같이 고르는</em> 라이브 퀴즈</h1>'
-    + '<p>직접 만든 문제로 최대 150명과 실시간 퀴즈를 진행해 보세요. 참여자는 앱 설치 없이 QR과 PIN만으로 입장하며, 선택형·OX·단답형·밸런스·투표·부저·설명 슬라이드까지 한 화면에서 운영할 수 있습니다.</p>'
+    + '<h1 class="mt10">' + MAX_PLAYERS + '명이 한 화면에서<br><em>같이 풀고, 같이 고르는</em> 라이브 퀴즈</h1>'
+    + '<p>직접 만든 문제로 최대 ' + MAX_PLAYERS + '명과 실시간 퀴즈를 진행해 보세요. 참여자는 앱 설치 없이 QR과 PIN만으로 입장하며, 선택형·OX·단답형·밸런스·투표·부저·설명 슬라이드까지 한 화면에서 운영할 수 있습니다.</p>'
     + '<div class="home-actions">'
     + '<button class="btn cta xl" type="button" data-act="show-new">+ 새 퀴즈 쇼 만들기</button>'
     + '<button class="btn xl" type="button" data-act="player-start">참여자로 입장</button>'
@@ -6158,7 +6205,7 @@ function openHelp() {
     + '<div class="kv"><b>점수</b> : 정답이면 <b>1,000 × (남은 시간 ÷ 제한 시간)</b>점. 점수 2배 문항은 2배, 제한없음 문항은 기본 500점. 투표·밸런스는 점수 없이 득표만, 부저는 진행자가 점수를 줍니다.</div>'
     + '<div class="kv"><b>주관식</b> : 정답을 쉼표로 여러 개 넣을 수 있고, 앞뒤 공백·대소문자·문장부호는 무시합니다. 결과 화면에서 오답을 <b>정답 처리</b>할 수 있습니다.</div>'
     + '<div class="kv"><b>설명</b> 유형은 정답 공개 뒤 개념을 정리하는 해설 슬라이드입니다. 참여자 폰에는 “진행자 화면에 집중해 주세요.”가 뜹니다.</div>'
-    + '<div class="kv"><b>인원</b> : 진행자 1명 + 참여자 ' + MAX_PLAYERS + '명 = 동시 151명. Supabase 무료 플랜(동시 200명, 초당 100메시지) 안에서 돌도록 상태 방송은 1.5초에 1회로 제한합니다.</div>'
+    + '<div class="kv"><b>인원</b> : 진행자 1명 + 참여자 ' + MAX_PLAYERS + '명 = 동시 ' + (MAX_PLAYERS + 1) + '명. Supabase 무료 플랜(동시 200명, 초당 100메시지) 안에서 돌도록 상태 방송은 1.5초에 1회로 제한합니다.</div>'
     + '<h3 style="font-size:15px;margin-top:20px">실전 모드 준비 (한 번만, 10분)</h3>'
     + '<ol class="steps mt10">'
     + '<li>supabase.com 무료 계정 → New project (리전: Northeast Asia (Seoul)).</li>'
