@@ -5536,7 +5536,7 @@ var Player = {
     }
     var okBtn = $('#seqB' + num);
     if (okBtn) okBtn.classList.add('done');
-    playTapBlip(num * 2);
+    try { smallBlip(); } catch (e) {}
     try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
     this.seqNext++;
     var nxtEl = $('#pSeqNext');
