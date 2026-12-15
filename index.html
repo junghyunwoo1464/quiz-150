@@ -13,7 +13,7 @@
   --bg:#f5f6f7; --card:#ffffff;
   --cta:#F5A623; --cta-d:#de8f08; --cta-soft:#fff4e0;
   --dark:#34363a; --dark2:#24262a;
-  --t1:#02ABB0; --t2:#318CFF; --t3:#F8AC59; --t4:#ED5565;
+  --t1:#FBCFE8; --t2:#F472B6; --t3:#DB2777; --t4:#831843;
   --ok-teal:#00B8D4; --bad-red:#EF5350;
   --ok:#0ca678; --bad:#e03131;
   --r:16px; --r2:12px;
@@ -250,8 +250,8 @@ body.qn{background:#fff;color:var(--ink)}
 .qnno{font-size:clamp(12px,1.25vw,17px);color:#a2a7ae;font-weight:700;min-width:clamp(34px,3vw,48px)}
 .qntrack{position:relative;flex:1;height:clamp(7px,.9vh,11px);border-radius:99px;background:#eceef0;min-width:0}
 .qntrack i{position:relative;display:block;height:100%;border-radius:99px;
-  background:linear-gradient(90deg,#FFD400,#FF9D00 52%,#FF3D00);transition:width .25s linear}
-.qntrack i.full{background:linear-gradient(90deg,#FFD400,#FF9D00 52%,#FF3D00)}
+  background:linear-gradient(90deg,#111827,#9CA3AF);transition:width .25s linear}
+.qntrack i.full{background:linear-gradient(90deg,#111827,#9CA3AF)}
 .qnpen{position:absolute;right:-11px;top:50%;transform:translateY(-58%);font-size:clamp(14px,1.5vw,21px);line-height:1}
 .qntime{font-size:clamp(18px,2.1vw,30px);font-weight:800;color:#9aa0a8;min-width:clamp(38px,3.6vw,60px);text-align:right;font-variant-numeric:tabular-nums}
 .qntime.off{color:#c8ccd1}
@@ -473,8 +473,8 @@ body.player{background:#fff}
 .ptop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px 5px;font-size:12px;font-weight:800;color:#9aa0a8}
 .ptop .sc{color:#3c4046;font-weight:800}
 .pbar{height:8px;background:#eceef0;flex:none}
-.pbar i{display:block;height:100%;background:linear-gradient(90deg,#FFD400,#FF9D00 55%,#FF3D00);border-radius:0 99px 99px 0;transition:width .2s linear}
-.pbar.low i{background:linear-gradient(90deg,#FF6B00,#FF3D00)}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,#111827,#9CA3AF);border-radius:0 99px 99px 0;transition:width .2s linear}
+.pbar.low i{background:linear-gradient(90deg,#374151,#9CA3AF)}
 .pbody{flex:1;display:flex;flex-direction:column;min-height:0}
 .pq{font-size:clamp(16px,4.6vw,20px);font-weight:800;text-align:center;padding:12px 18px 14px;line-height:1.38;letter-spacing:-.02em;word-break:keep-all}
 .qimgp{display:block;margin:0 auto 12px;max-height:24vh;max-width:100%;border-radius:12px;object-fit:contain;background:#fff;border:1px solid var(--line)}
@@ -2898,16 +2898,16 @@ var ADMIN_EMAIL = 'charisma0205@naver.com';
 function isAdmin() { return !!(Auth.user && String(Auth.user.email || '').toLowerCase() === ADMIN_EMAIL); }
 var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var TILE = [
-  { color: '#02ABB0' },
-  { color: '#318CFF' },
-  { color: '#F8AC59' },
-  { color: '#ED5565' },
-  { color: '#8E6CEF' },
-  { color: '#2ECC71' },
-  { color: '#FF6B9D' },
-  { color: '#1ABC9C' },
-  { color: '#5C6BC0' },
-  { color: '#E67E22' }
+  { color: '#FBCFE8', fg: '#831843' },
+  { color: '#F472B6', fg: '#FFFFFF' },
+  { color: '#DB2777', fg: '#FFFFFF' },
+  { color: '#831843', fg: '#FFFFFF' },
+  { color: '#BE185D', fg: '#FFFFFF' },
+  { color: '#EC4899', fg: '#FFFFFF' },
+  { color: '#9D174D', fg: '#FFFFFF' },
+  { color: '#F9A8D4', fg: '#831843' },
+  { color: '#500724', fg: '#FFFFFF' },
+  { color: '#E11D48', fg: '#FFFFFF' }
 ];
 var TYPE_LABEL = { quiz: '선택형', order: '순서 맞추기', ox: 'OX형', short: '단답형', balance: '밸런스', vote: '투표', tap: '버튼 연타', typing: '타자 챔피언', seq: '순발력 터치', buzz: '스피드 부저', explain: '설명' };
 var TYPE_BADGE = { quiz: 'quiz', order: 'quiz', ox: 'ox', short: 'short', balance: 'vs', vote: 'vote', tap: 'tap', typing: 'short', seq: 'quiz', buzz: 'buzz', explain: 'explain' };
@@ -4408,7 +4408,7 @@ function qnTilesHTML(q, dist, correctIndex, colors) {
       + (dist ? '<div class="qncount' + (n ? '' : ' zero') + '">' + (isC ? '<span class="qncheck">✓</span>' : '')
         + '<span class="cn">' + n + '</span>명</div>' : '')
       + (dist ? '<div class="qnbararea"><div class="qnrise' + (n ? '' : ' zero') + '" style="height:' + (n ? Math.max(6, Math.round(n / max * 100)) : 0) + '%;background:' + colors[i % colors.length] + '"></div></div>' : '')
-      + '<div class="qntile' + (dim ? ' dim' : '') + (isC ? ' correct' : '') + '" style="background:' + colors[i % colors.length] + '">'
+      + '<div class="qntile' + (dim ? ' dim' : '') + (isC ? ' correct' : '') + '" style="background:' + colors[i % colors.length] + ';color:' + (q.type === 'balance' ? '#FFFFFF' : (TILE[i % TILE.length].fg || '#FFFFFF')) + '">'
       + '<span class="qnnum">' + (i + 1) + '</span>'
       + ((q.optImages && q.optImages[i]) ? '<img class="qnoptimg" src="' + esc(q.optImages[i]) + '" alt="">' : '')
       + '<span class="qntxt">' + esc(o) + '</span>'
@@ -5881,6 +5881,7 @@ function qImageP() {
 }
 
 function tileColorsFor(q) { return q.type === 'balance' ? ['#ED5565', '#318CFF'] : TILE.map(function (c) { return c.color; }); }
+function tileFgFor(q, i) { return q.type === 'balance' ? '#FFFFFF' : (TILE[i % TILE.length].fg || '#FFFFFF'); }
 
 function playerTilesHTML(q, showText) {
   var colors = tileColorsFor(q);
@@ -5891,7 +5892,7 @@ function playerTilesHTML(q, showText) {
     var chosen = locked && Player.choice === i;
     var oImg = optImgs[i] || '';
     return '<button class="ptile' + (chosen ? ' sel' : '') + '" type="button" data-act="answer" data-i="' + i + '"'
-      + ' style="background:' + colors[i % colors.length] + '"' + (locked ? ' disabled' : '') + '>'
+      + ' style="background:' + colors[i % colors.length] + ';color:' + tileFgFor(q, i) + '"' + (locked ? ' disabled' : '') + '>'
       + '<span class="pnum">' + (i + 1) + '</span>'
       + (oImg ? '<img class="poptimg" src="' + esc(oImg) + '" alt="">' : '')
       + (showText ? '<span class="ptxt">' + esc(o) + '</span>' : '')
@@ -5969,9 +5970,11 @@ function playerBuzzHTML(q) {
 
 function playerPendingHTML(q) {
   var colors = tileColorsFor(q);
-  var c = (Player.choice >= 0 && Player.choice < colors.length) ? colors[Player.choice] : '#F8AC59';
-  return '<div class="pfb" style="background:' + c + '">'
-    + '<div class="spinner" style="border-color:rgba(255,255,255,.35);border-top-color:#fff;width:38px;height:38px"></div>'
+  var c = (Player.choice >= 0 && Player.choice < colors.length) ? colors[Player.choice] : '#DB2777';
+  var fg = (Player.choice >= 0 && Player.choice < colors.length) ? tileFgFor(q, Player.choice) : '#FFFFFF';
+  var spBorder = fg === '#FFFFFF' ? 'border-color:rgba(255,255,255,.35);border-top-color:#fff;' : 'border-color:rgba(131,24,67,.25);border-top-color:#831843;';
+  return '<div class="pfb" style="background:' + c + ';color:' + fg + '">'
+    + '<div class="spinner" style="' + spBorder + 'width:38px;height:38px"></div>'
     + '<div class="msg">정답을 확인 하는 중.....</div>'
     + '</div>';
 }
@@ -6344,7 +6347,7 @@ function showCardHTML(s) {
   return '<div class="showcard">'
     + '<div class="showthumb">'
     + '<span class="big">Q ' + s.questions.length + '</span>'
-    + '<span class="dots"><i style="background:#02ABB0"></i><i style="background:#318CFF"></i><i style="background:#F8AC59"></i><i style="background:#ED5565"></i></span>'
+    + '<span class="dots"><i style="background:#FBCFE8"></i><i style="background:#F472B6"></i><i style="background:#DB2777"></i><i style="background:#831843"></i></span>'
     + '</div>'
     + '<div class="showbody">'
     + '<h3>' + esc(s.title) + '</h3>'
