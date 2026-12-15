@@ -3168,6 +3168,7 @@ var Shows = {
     return Promise.resolve(true);
   },
   deleteCloud: function (id) {
+    if (this._pushTimers && this._pushTimers[id]) { clearTimeout(this._pushTimers[id]); delete this._pushTimers[id]; }
     if (!id || !Auth.user || !sbReady()) return Promise.resolve();
     var c = sbClient();
     if (!c) return Promise.resolve();
@@ -6891,7 +6892,17 @@ function onClick(e) {
     case 'show-del':
       var sh = Shows.get(id);
       if (!sh) return;
-      if (!confirm('“' + sh.title + '” 쇼를 삭제할까요? 되돌릴 수 없습니다.')) return;
+      openModal(
+        '<div class="modal-head"><h3>퀴즈 쇼 삭제</h3><button class="x" type="button" data-act="modal-close">✕</button></div>'
+        + '<p class="fine" style="font-size:14px;color:#111827;line-height:1.6"><b>“' + esc(sh.title) + '”</b> 쇼를 삭제할까요?<br>삭제하면 되돌릴 수 없습니다.</p>'
+        + '<div class="modal-foot">'
+        + '<button class="btn" type="button" data-act="modal-close">취소</button>'
+        + '<button class="btn danger" type="button" data-act="show-del-confirm" data-id="' + esc(id) + '">삭제</button>'
+        + '</div>'
+      );
+      break;
+    case 'show-del-confirm':
+      closeModal();
       Shows.remove(id);
       renderHome();
       toast('삭제했습니다');
