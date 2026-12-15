@@ -4406,7 +4406,7 @@ function qnBarHTML(q) {
   }
   if (!q) {
     return '<div class="qnbar"><span class="qnno">' + (Host.qIndex + 1) + '/' + Host.questions.length + '</span>'
-      + '<div class="qntrack"><i style="width:0%"><span class="qnpen" style="right:auto;left:-2px">✏️</span></i></div>'
+      + '<div class="qntrack"><i style="width:0%"><span class="qnpen" style="right:auto;left:-2px">⏱️</span></i></div>'
       + '<span class="qntime off"></span></div>';
   }
   var timed = !!(q && TIMED[q.type] && q.seconds);
@@ -4416,7 +4416,7 @@ function qnBarHTML(q) {
   return '<div class="qnbar">'
     + '<span class="qnno">' + (q ? (Host.qIndex + 1) + '/' + Host.questions.length : '') + '</span>'
     + '<div class="qntrack"><i id="qnfill" class="full" style="width:' + pct + '%">'
-    + ((q && TIMED[q.type]) ? '<span class="qnpen">✏️</span>' : '') + '</i></div>'
+    + ((q && TIMED[q.type]) ? '<span class="qnpen">⏱️</span>' : '') + '</i></div>'
     + '<span class="qntime' + (timed ? '' : ' off') + '" id="qntime">' + timeTxt + '</span>'
     + '</div>';
 }
