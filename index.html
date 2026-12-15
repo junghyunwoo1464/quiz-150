@@ -2889,11 +2889,11 @@ var qrcode = function() {
 (function () {
 "use strict";
 /* ============================================================
-   러너웨이 라이브 퀴즈 150 — single-file live quiz
-   진행자 1 + 참여자 150 (Supabase Free: 동시 200 / 초당 100메시지)
+   러너웨이 라이브 퀴즈 — single-file live quiz
+   진행자 1 + 참여자 450 (Supabase Free: DB 폴링 1.5초 간격)
    ============================================================ */
 
-var MAX_PLAYERS = 190;
+var MAX_PLAYERS = 450;
 var ADMIN_EMAIL = 'charisma0205@naver.com';
 function isAdmin() { return !!(Auth.user && String(Auth.user.email || '').toLowerCase() === ADMIN_EMAIL); }
 var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -3389,39 +3389,21 @@ function openChannel(onState, onStatus) {
 
 /* ---------------- net: HOST ---------------- */
 function sbHost(code, h) {
-  openChannel.code = code;
   return waitRoomReady(code).then(function () {
     var c = sbClient();
-    var chan = openChannel(function () {}, function (status) { if (h.onLink) h.onLink(status === 'SUBSCRIBED', status); });
-    var rch = null;
-    try {
-      rch = c.channel('lq150-roster:' + code)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'quiz_players', filter: 'room=eq.' + code }, function (payload) {
-          var row = payload && (payload.new || payload.old);
-          if (!row) return;
-          if (payload.eventType === 'DELETE') {
-            if (h.onLeave) h.onLeave(row.pid);
-          } else if (h.onJoin) {
-            h.onJoin(row.pid, row.name, row.seen_at ? Date.parse(row.seen_at) : Date.now());
-          }
-        })
-        .subscribe();
-    } catch (e) {}
+    if (h.onLink) h.onLink(true, 'POLLING');
     var H = {
       mode: 'sb',
-      chan: chan,
       now: function () { return Date.now(); },
       writeQuiz: function (quiz) {
         return sbUnwrap(c.from('quiz_rooms').upsert({ code: code, quiz: quiz, updated_at: new Date().toISOString() }, { onConflict: 'code' })).then(function () { return true; }, function () { return false; });
       },
       publish: function (state) {
-        var p = chan.send(state);
-        sbUnwrap(c.from('quiz_rooms').upsert({ code: code, state: state, updated_at: new Date().toISOString() }, { onConflict: 'code' })).catch(function () {});
-        return p;
+        return sbUnwrap(c.from('quiz_rooms').upsert({ code: code, state: state, updated_at: new Date().toISOString() }, { onConflict: 'code' })).then(function () { return 'ok'; }, function () { return 'error'; });
       },
       pollAnswers: function (qi) {
         return sbUnwrap(c.from('quiz_answers').select('id,pid,name,choice,body,ms')
-          .eq('room', code).eq('qidx', qi).order('id', { ascending: true }).limit(300));
+          .eq('room', code).eq('qidx', qi).order('id', { ascending: true }).limit(500));
       },
       pollBuzz: function (round) {
         return sbUnwrap(c.from('quiz_buzz').select('id,pid,name,ms,created_at')
@@ -3429,15 +3411,12 @@ function sbHost(code, h) {
       },
       roster: function () {
         return sbUnwrap(c.from('quiz_players').select('pid,name,seen_at')
-          .eq('room', code).order('joined_at', { ascending: true }).limit(300));
+          .eq('room', code).order('joined_at', { ascending: true }).limit(500));
       },
       kick: function (pid) {
         return sbUnwrap(c.from('quiz_players').delete().eq('room', code).eq('pid', pid)).catch(function () {});
       },
-      close: function () {
-        try { chan.stop(); } catch (e) {}
-        try { if (rch) c.removeChannel(rch); } catch (e) {}
-      }
+      close: function () {}
     };
     return H;
   });
@@ -3482,13 +3461,19 @@ function demoHost(code, h) {
 /* ---------------- net: PLAYER ---------------- */
 function sbPlayer(code, pid, h) {
   var c = sbClient();
-  var chan = null;
+  var pollTimer = null;
   var hb = null;
+  var lastStateNow = 0;
+  var failCount = 0;
   var P = {
     mode: 'sb',
     now: function () { return Date.now(); },
     fetchRoom: function () {
-      return sbUnwrap(c.from('quiz_rooms').select('state,quiz').eq('code', code).maybeSingle());
+      return sbUnwrap(c.from('quiz_rooms').select('state,quiz').eq('code', code).maybeSingle())
+        .then(function (r) {
+          if (r && r.state && r.state.now) lastStateNow = r.state.now;
+          return r;
+        });
     },
     fetchState: function () {
       return sbUnwrap(c.from('quiz_rooms').select('state').eq('code', code).maybeSingle())
@@ -3497,7 +3482,7 @@ function sbPlayer(code, pid, h) {
     join: function (name) {
       return sbUnwrap(c.from('quiz_players').upsert({ room: code, pid: pid, name: name, seen_at: new Date().toISOString() }, { onConflict: 'room,pid' }))
         .then(function () {
-          return sbUnwrap(c.from('quiz_players').select('pid').eq('room', code).order('joined_at', { ascending: true }).limit(400));
+          return sbUnwrap(c.from('quiz_players').select('pid').eq('room', code).order('joined_at', { ascending: true }).limit(500));
         })
         .then(function (rows) {
           rows = rows || [];
@@ -3512,11 +3497,29 @@ function sbPlayer(code, pid, h) {
         });
     },
     listen: function (onLink) {
-      openChannel.code = code;
+      if (onLink) onLink(true, 'POLLING');
+      function pollOnce() {
+        if (P.closed) return;
+        P.fetchState().then(function (s) {
+          if (P.closed) return;
+          failCount = 0;
+          if (onLink) onLink(true, 'POLLING');
+          if (s && s.now !== lastStateNow) {
+            lastStateNow = s.now;
+            h.onState(s);
+          }
+        }, function () {
+          if (P.closed) return;
+          failCount++;
+          if (failCount >= 3 && onLink) onLink(false, 'ERROR');
+        });
+      }
       setTimeout(function () {
         if (P.closed) return;
-        chan = openChannel(function (s) { h.onState(s); }, onLink);
-      }, 150 + Math.random() * 800);
+        pollOnce();
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(pollOnce, 1500);
+      }, 150 + Math.random() * 1200);
       if (hb) clearInterval(hb);
       hb = setInterval(function () {
         try { c.from('quiz_players').update({ seen_at: new Date().toISOString() }).eq('room', code).eq('pid', pid).then(function () {}, function () {}); } catch (e) {}
@@ -3532,7 +3535,7 @@ function sbPlayer(code, pid, h) {
     close: function () {
       P.closed = true;
       if (hb) clearInterval(hb);
-      try { chan && chan.stop(); } catch (e) {}
+      if (pollTimer) clearInterval(pollTimer);
     }
   };
   return Promise.resolve(P);
@@ -6555,7 +6558,7 @@ function openHelp() {
     + '<div class="kv"><b>점수</b> : 정답이면 <b>1,000 × (남은 시간 ÷ 제한 시간)</b>점. 점수 2배 문항은 2배, 제한없음 문항은 기본 500점. 투표·밸런스는 점수 없이 득표만, 부저는 진행자가 점수를 줍니다.</div>'
     + '<div class="kv"><b>주관식</b> : 정답을 쉼표로 여러 개 넣을 수 있고, 앞뒤 공백·대소문자·문장부호는 무시합니다. 결과 화면에서 오답을 <b>정답 처리</b>할 수 있습니다.</div>'
     + '<div class="kv"><b>설명</b> 유형은 정답 공개 뒤 개념을 정리하는 해설 슬라이드입니다. 참여자 폰에는 “진행자 화면에 집중해 주세요.”가 뜹니다.</div>'
-    + '<div class="kv"><b>인원</b> : 진행자 1명 + 참여자 ' + MAX_PLAYERS + '명 = 동시 ' + (MAX_PLAYERS + 1) + '명. Supabase 무료 플랜(동시 200명, 초당 100메시지) 안에서 돌도록 상태 방송은 1.5초에 1회로 제한합니다.</div>'
+    + '<div class="kv"><b>인원</b> : 진행자 1명 + 참여자 ' + MAX_PLAYERS + '명. Supabase 무료 플랜 동시 접속 제한(200명)에 걸리지 않도록 1.5초 간격 DB 폴링 방식으로 동작합니다.</div>'
     + '<h3 style="font-size:15px;margin-top:20px">실전 모드 준비 (한 번만, 10분)</h3>'
     + '<ol class="steps mt10">'
     + '<li>supabase.com 무료 계정 → New project (리전: Northeast Asia (Seoul)).</li>'
