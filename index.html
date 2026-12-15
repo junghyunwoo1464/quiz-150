@@ -3170,9 +3170,12 @@ var Shows = {
   deleteCloud: function (id) {
     if (this._pushTimers && this._pushTimers[id]) { clearTimeout(this._pushTimers[id]); delete this._pushTimers[id]; }
     if (!id || !Auth.user || !sbReady()) return Promise.resolve();
-    var c = sbClient();
-    if (!c) return Promise.resolve();
-    return c.from('quiz_shows').delete().eq('user_id', Auth.user.id).eq('id', id).catch(function () {});
+    try {
+      var c = sbClient();
+      if (!c) return Promise.resolve();
+      return c.from('quiz_shows').delete().eq('user_id', Auth.user.id).eq('id', id)
+        .then(function () {}, function () {});
+    } catch (e) { return Promise.resolve(); }
   },
   syncFromCloud: function () {
     if (!Auth.user || !sbReady()) return Promise.resolve(false);
