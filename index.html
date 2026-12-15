@@ -4031,12 +4031,32 @@ var Host = {
       this.ranking().forEach(function (r, k) { self0.prevRank[r.p] = k; });
     }
     this.qIndex = i;
-    this.phase = (q.type === 'explain') ? 'explain' : 'question';
-    this.startedAt = Date.now() + ((q.type === 'tap' || q.type === 'seq') ? 3000 : 0);
-    this.endsAt = (TIMED[q.type] && q.seconds) ? this.startedAt + q.seconds * 1000 : 0;
     this.buzzStart = 0; this.buzzOpen = false; this.buzzClosed = false; this.buzzRound = ''; this.buzzTop = []; this.buzzSig = '';
     this.bucket(i);
     if (this.net) this.net.writeQuiz(this.questions);
+    if (q.type === 'explain') {
+      this.phase = 'explain';
+      this.startedAt = Date.now();
+      this.endsAt = 0;
+      this.introEndsAt = 0;
+    } else {
+      this.phase = 'intro';
+      this.introEndsAt = Date.now() + 3500;
+      this.startedAt = this.introEndsAt;
+      this.endsAt = 0;
+    }
+    this.publish(true);
+    this.render();
+  },
+
+  enterQuestion: function () {
+    if (!this.active || this.phase !== 'intro') return;
+    var q = this.questions[this.qIndex];
+    if (!q) return;
+    this.phase = 'question';
+    this.introEndsAt = 0;
+    this.startedAt = Date.now() + ((q.type === 'tap' || q.type === 'seq') ? 3000 : 0);
+    this.endsAt = (TIMED[q.type] && q.seconds) ? this.startedAt + q.seconds * 1000 : 0;
     this.publish(true);
     this.render();
   },
@@ -4115,6 +4135,7 @@ var Host = {
 
   next: function () {
     var curQ = this.qIndex >= 0 ? this.questions[this.qIndex] : null;
+    if (this.phase === 'intro') { this.enterQuestion(); return; }
     if (this.phase === 'question') { this.reveal(); return; }
     if (this.phase === 'reveal') {
       if (curQ && (curQ.type === 'vote' || curQ.type === 'balance')) {
@@ -4134,7 +4155,7 @@ var Host = {
   },
 
   skip: function () {
-    if (this.phase !== 'question') return;
+    if (this.phase !== 'question' && this.phase !== 'intro') return;
     if (this.qIndex + 1 < this.questions.length) this.startQuestion(this.qIndex + 1);
     else this.go('podium');
   },
@@ -4270,6 +4291,13 @@ var Host = {
   tick: function () {
     if (!this.active) return;
     var q = this.questions[this.qIndex];
+    if (this.phase === 'intro' && q) {
+      var leftI = Math.max(0, (this.introEndsAt || 0) - Date.now());
+      var pctI = clamp((1 - leftI / 3500) * 100, 0, 100);
+      var ifill = $('#introFill');
+      if (ifill) ifill.style.width = pctI.toFixed(1) + '%';
+      if (leftI <= 0) { this.enterQuestion(); return; }
+    }
     if (this.phase === 'question' && q) {
       if (q.type === 'buzz') {
         var el = $('#buzzClock');
@@ -4467,6 +4495,24 @@ function hostLobbyHTML() {
     + '</div>'
     + '</div>'
     + (Host.error ? '<div class="note bad">' + esc(Host.error) + '</div>' : '')
+    + '</div>';
+}
+
+function hostIntroHTML() {
+  var q = Host.questions[Host.qIndex];
+  var label = TYPE_LABEL[q.type] || '퀴즈';
+  var leftI = Math.max(0, (Host.introEndsAt || 0) - Date.now());
+  var pctI = clamp((1 - leftI / 3500) * 100, 0, 100);
+  return '<div class="qnstage" style="background:#111827;color:#fff;position:relative;justify-content:center;align-items:center;text-align:center;padding:clamp(24px,5vw,64px)">'
+    + '<div style="max-width:980px;width:100%">'
+    + '<div style="font-size:clamp(18px,2.2vw,30px);font-weight:800;color:#9CA3AF">' + (Host.qIndex + 1) + '번째 문제 / ' + Host.questions.length + '문제</div>'
+    + '<div style="margin-top:10px;font-size:clamp(18px,2vw,28px);font-weight:800;color:#F472B6">[ ' + esc(label) + ' ]</div>'
+    + '<h1 style="margin:clamp(22px,4vh,42px) auto 0;font-size:clamp(28px,4.2vw,58px);font-weight:900;line-height:1.28;letter-spacing:-.02em;word-break:keep-all;color:#fff">' + esc(q.text || '') + '</h1>'
+    + '</div>'
+    + '<div style="position:absolute;left:clamp(24px,5vw,64px);right:clamp(24px,5vw,64px);bottom:clamp(28px,4.5vh,48px);display:flex;align-items:center;gap:18px">'
+    + '<div style="flex:1;height:10px;border-radius:99px;background:#1F2937;overflow:hidden"><i id="introFill" style="display:block;height:100%;width:' + pctI.toFixed(1) + '%;background:linear-gradient(90deg,#F472B6,#DB2777);border-radius:99px;transition:width .1s linear"></i></div>'
+    + '<button class="qnpillbtn" type="button" data-act="next" style="background:#1F2937;color:#fff;border-color:#374151;flex:none">바로 시작 →</button>'
+    + '</div>'
     + '</div>';
 }
 
@@ -4965,6 +5011,7 @@ function renderHost() {
   if (!app) return;
   var html, cls;
   if (Host.phase === 'lobby') { cls = 'qnlobby'; html = hostLobbyHTML(); }
+  else if (Host.phase === 'intro') { cls = 'qn'; html = hostIntroHTML(); }
   else if (Host.phase === 'question') { cls = 'qn'; html = hostQuestionHTML(); }
   else if (Host.phase === 'reveal') { cls = 'qn'; html = hostRevealHTML(); }
   else if (Host.phase === 'leaderboard') { cls = 'qn'; html = hostLeaderboardHTML(); }
@@ -6075,6 +6122,18 @@ function playerOrderHTML(q, showText) {
   return bar + tiles;
 }
 
+function playerIntroHTML() {
+  var s = Player.state;
+  var q = s && s.q;
+  var label = q ? (TYPE_LABEL[q.type] || '퀴즈') : '퀴즈';
+  return '<div class="pstage" style="background:#111827;color:#fff">'
+    + '<div class="pbody" style="justify-content:center;align-items:center;text-align:center;padding:28px">'
+    + '<div style="font-size:15px;font-weight:800;color:#9CA3AF">' + (s.qIndex + 1) + '번째 문제 · <span style="color:#F472B6">[ ' + esc(label) + ' ]</span></div>'
+    + '<div style="font-size:clamp(22px,6vw,28px);font-weight:900;margin-top:16px;line-height:1.4;word-break:keep-all">화면을 봐주세요 👀</div>'
+    + '<p style="margin-top:10px;font-size:14px;color:#9CA3AF">잠시 후 문제가 시작됩니다!</p>'
+    + '</div></div>';
+}
+
 function playerQuestionHTML() {
   var s = Player.state, q = s.q;
   var rem = Player.remaining();
@@ -6225,7 +6284,8 @@ function renderPlayer() {
     return;
   }
   Player.renderedQ = (s.phase === 'question' && s.q) ? s.qIndex : -9;
-  if (s.phase === 'question' && s.q) app.innerHTML = playerQuestionHTML();
+  if (s.phase === 'intro' && s.q) app.innerHTML = playerIntroHTML();
+  else if (s.phase === 'question' && s.q) app.innerHTML = playerQuestionHTML();
   else if (s.phase === 'reveal' && s.q) app.innerHTML = playerFeedbackHTML();
   else if (s.phase === 'explain') app.innerHTML = playerExplainHTML();
   else if (s.phase === 'leaderboard' && (!s.settings || s.settings.showRanking !== false)) app.innerHTML = playerLeaderboardHTML();
