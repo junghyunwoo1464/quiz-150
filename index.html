@@ -354,9 +354,12 @@ body.qnlobby::before{content:'';position:fixed;inset:0;z-index:-1;
 .qnlrow{display:flex;align-items:center;gap:clamp(8px,1.1vw,18px);background:#fff;border:1.2px solid #e3e5e9;
   border-radius:99px;padding:clamp(5px,1vh,12px) clamp(12px,1.5vw,24px)}
 .qnlrow.me{background:#fffaf0;border-color:#ffd79a}
-.qnstar{position:relative;width:clamp(28px,3.4vw,52px);height:clamp(28px,3.4vw,52px);flex:none;color:#F9B417;display:grid;place-items:center;font-size:clamp(24px,2.9vw,44px);line-height:1}
-.qnstar b{position:absolute;inset:0;display:grid;place-items:center;font-size:.44em;color:#4a3200;font-weight:900;padding-top:.06em;
-  text-shadow:0 1px 0 rgba(255,255,255,.45)}
+.qnstar{position:relative;width:clamp(28px,3.2vw,46px);height:clamp(28px,3.2vw,46px);flex:none;border-radius:50%;background:#f3f4f6;border:1.5px solid #e5e7eb;color:#4b5563;display:grid;place-items:center;font-size:clamp(13px,1.45vw,21px);font-weight:900;line-height:1}
+.qnstar.r1{background:linear-gradient(135deg,#DB2777,#F472B6);border-color:#DB2777;color:#fff;box-shadow:0 4px 10px rgba(219,39,119,.28)}
+.qnstar.r1::before{content:'👑';position:absolute;top:-.72em;left:50%;transform:translateX(-50%);font-size:.85em;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.15))}
+.qnstar.r2{background:#111827;border-color:#111827;color:#fff}
+.qnstar.r3{background:#374151;border-color:#374151;color:#fff}
+.qnstar b{font-weight:900;color:inherit}
 .qnav{width:clamp(30px,3.8vw,58px);height:clamp(30px,3.8vw,58px);border-radius:50%;background:#fff4e3;border:1px solid #ffe4bd;
   display:grid;place-items:center;font-size:clamp(16px,2.1vw,30px);flex:none}
 .qnlnm{flex:1;min-width:0;font-size:clamp(15px,2.1vw,34px);font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4728,7 +4731,7 @@ function hostRevealHTML() {
       + '<div class="qnlwrap" style="max-width:860px;margin:0 auto;width:100%">' + (tRows.length ? tRows.map(function (r, idx) {
         var isFirst = idx === 0 && r.count > 0;
         return '<div class="qnlrow' + (isFirst ? ' top1' : '') + '">'
-          + '<span class="qnstar">★<b>' + (idx + 1) + '</b></span>'
+          + '<span class="qnstar r' + (idx + 1) + '"><b>' + (idx + 1) + '</b></span>'
           + '<span class="qnav">' + (avatarFor(r.pid)) + '</span>'
           + '<span class="qnlnm" style="font-size:clamp(15px,1.8vw,24px)">' + esc(r.name) + '</span>'
           + '<span class="qnlsc" style="font-size:clamp(15px,1.8vw,24px)"><b style="color:#d9480f">' + fmtNum(r.count) + '타</b>'
@@ -4770,7 +4773,7 @@ function hostRevealHTML() {
       + '</div></div>'
       + '<div class="qnlwrap" style="max-width:860px;margin:0 auto;width:100%">' + (yRows.length ? yRows.map(function (r, idx) {
         return '<div class="qnlrow' + (idx === 0 ? ' top1' : '') + '">'
-          + '<span class="qnstar">★<b>' + (idx + 1) + '</b></span>'
+          + '<span class="qnstar r' + (idx + 1) + '"><b>' + (idx + 1) + '</b></span>'
           + '<span class="qnav">' + (avatarFor(r.pid)) + '</span>'
           + '<span class="qnlnm" style="font-size:clamp(15px,1.8vw,24px)">' + esc(r.name) + '</span>'
           + '<span class="qnlsc" style="font-size:clamp(15px,1.8vw,24px)"><b style="color:#1d4ed8">' + ms2s(r.ms) + '</b>'
@@ -4800,8 +4803,8 @@ function hostRevealHTML() {
       + '<div class="qnlwrap" style="max-width:860px;margin:0 auto;width:100%">' + vRows.map(function (r, idx) {
         var pct = totalV ? Math.round(r.count / totalV * 100) : 0;
         var isFirst = idx === 0 && r.count > 0;
-        return '<div class="qnlrow" style="' + (isFirst ? 'border-color:#F5A623;background:#fffaf0' : '') + '">'
-          + '<span class="qnstar" style="color:' + r.color + '">★<b>' + (idx + 1) + '</b></span>'
+        return '<div class="qnlrow" style="' + (isFirst ? 'border-color:#DB2777;background:#fdf2f8' : '') + '">'
+          + '<span class="qnstar" style="background:' + r.color + ';border-color:' + r.color + ';color:#fff"><b>' + (idx + 1) + '</b></span>'
           + '<span class="qnlnm" style="font-size:clamp(15px,1.8vw,24px)">' + esc(r.text) + '</span>'
           + '<span class="qnlsc" style="font-size:clamp(14px,1.6vw,22px)">' + r.count + '표 <span style="color:#8b9098;font-size:.82em">(' + pct + '%)</span></span>'
           + '</div>';
@@ -4881,7 +4884,7 @@ function hostLeaderboardHTML() {
   var max = Host.showAllLb ? list.length : Math.min(8, list.length);
   var rows = list.slice(0, max).map(function (r, i) {
     return '<div class="qnlrow' + (i === 0 ? ' top1' : '') + '">'
-      + '<span class="qnstar">★<b>' + (i + 1) + '</b></span>'
+      + '<span class="qnstar r' + (i + 1) + '"><b>' + (i + 1) + '</b></span>'
       + '<span class="qnav">' + (r.av || '🐻') + '</span>'
       + '<span class="qnlnm">' + esc(r.n) + '</span>'
       + '<span class="qnlsc">' + fmtNum(r.s) + '점</span>'
@@ -4955,7 +4958,7 @@ function hostPodiumHTML() {
     return '<div class="qnstage">' + qnTopHTML()
       + '<div class="qnlhead"><h2>최종 랭킹</h2><span class="badge">' + list.length + '명 · ' + Host.questions.length + '문항</span></div>'
       + '<div class="qnlwrap">' + list.map(function (r, i) {
-        return '<div class="qnlrow"><span class="qnstar">★<b>' + (i + 1) + '</b></span>'
+        return '<div class="qnlrow"><span class="qnstar r' + (i + 1) + '"><b>' + (i + 1) + '</b></span>'
           + '<span class="qnav">' + av(r) + '</span><span class="qnlnm">' + esc(r.n) + '</span>'
           + '<span class="qnlsc">' + fmtNum(r.s) + '점</span></div>';
       }).join('') + '</div>'
