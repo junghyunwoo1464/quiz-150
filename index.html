@@ -6895,21 +6895,21 @@ function onClick(e) {
       break;
     case 'show-del':
       var sh = Shows.get(id);
-      if (!sh) return;
+      if (!sh) { toast('퀴즈를 찾지 못했습니다'); return; }
+      window.__doDelShow = function (delId) {
+        closeModal();
+        var ok = Shows.remove(delId);
+        renderHome();
+        toast(ok ? '삭제했습니다' : '삭제하지 못했습니다');
+      };
       openModal(
         '<div class="modal-head"><h3>퀴즈 쇼 삭제</h3><button class="x" type="button" data-act="modal-close">✕</button></div>'
         + '<p class="fine" style="font-size:14px;color:#111827;line-height:1.6"><b>“' + esc(sh.title) + '”</b> 쇼를 삭제할까요?<br>삭제하면 되돌릴 수 없습니다.</p>'
         + '<div class="modal-foot">'
         + '<button class="btn" type="button" data-act="modal-close">취소</button>'
-        + '<button class="btn danger" type="button" data-act="show-del-confirm" data-id="' + esc(id) + '">삭제</button>'
+        + '<button class="btn danger" type="button" onclick="window.__doDelShow && window.__doDelShow(this.getAttribute(\'data-id\'))" data-id="' + esc(sh.id) + '">삭제</button>'
         + '</div>'
       );
-      break;
-    case 'show-del-confirm':
-      closeModal();
-      var removed = Shows.remove(id);
-      renderHome();
-      toast(removed ? '삭제했습니다' : '삭제 대상을 찾지 못했습니다');
       break;
     case 'show-json':
       var sj = Shows.get(id) || Shows.current();
