@@ -6094,6 +6094,16 @@ function playerSeqHTML(q) {
       + '<p class="mt10" style="font-size:24px;font-weight:900;color:#191919">' + ms2s(Player.lastMs) + '</p>'
       + '<p class="fine mt10">다른 친구들이 끝날 때까지 기다려 주세요.</p></div>';
   }
+  if (!Player.seqBoard || Player.seqBoard.length !== 16) {
+    var arr = [];
+    for (var k = 1; k <= 16; k++) arr.push(k);
+    for (var k = arr.length - 1; k > 0; k--) {
+      var j = Math.floor(Math.random() * (k + 1));
+      var tmp = arr[k]; arr[k] = arr[j]; arr[j] = tmp;
+    }
+    Player.seqBoard = arr;
+    Player.seqNext = 1;
+  }
   return '<div style="text-align:center;margin-bottom:6px">'
     + '<span class="ppill" style="font-size:14px">다음 숫자 : <b id="pSeqNext" style="font-size:17px;margin-left:4px">' + (Player.seqNext || 1) + '</b></span>'
     + '</div>'
