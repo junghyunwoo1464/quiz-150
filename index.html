@@ -3260,12 +3260,14 @@ var Shows = {
   remove: function (id) {
     var list = this.all();
     for (var i = 0; i < list.length; i++) {
-      if (list[i].id === id) {
+      if (String(list[i].id) === String(id)) {
+        var realId = list[i].id;
         list.splice(i, 1);
-        this.deleteCloud(id);
-        if (!list.length) { this.cache = null; lsDel(SHOW_KEY); this.migrate(); }
-        else this.save();
-        if (lsGet(ACTIVE_KEY, '') === id && this.all()[0]) this.setCurrent(this.all()[0].id);
+        var del = lsGet('lq150-deleted', []);
+        if (del.indexOf(String(realId)) < 0) { del.push(String(realId)); lsSet('lq150-deleted', del); }
+        this.deleteCloud(realId);
+        this.save();
+        if (String(lsGet(ACTIVE_KEY, '')) === String(realId) && this.all()[0]) this.setCurrent(this.all()[0].id);
         return true;
       }
     }
