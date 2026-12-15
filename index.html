@@ -3269,10 +3269,13 @@ var Shows = {
         var realId = list[i].id;
         list.splice(i, 1);
         var del = lsGet('lq150-deleted', []);
+        if (!Array.isArray(del)) del = [];
         if (del.indexOf(String(realId)) < 0) { del.push(String(realId)); lsSet('lq150-deleted', del); }
-        this.deleteCloud(realId);
+        try { this.deleteCloud(realId); } catch (e) {}
         this.save();
-        if (String(lsGet(ACTIVE_KEY, '')) === String(realId) && this.all()[0]) this.setCurrent(this.all()[0].id);
+        try {
+          if (String(lsGet(ACTIVE_KEY, '')) === String(realId) && this.all()[0]) this.setCurrent(this.all()[0].id);
+        } catch (e2) {}
         return true;
       }
     }
@@ -6900,10 +6903,14 @@ function onClick(e) {
       var sh = Shows.get(id);
       if (!sh) { toast('퀴즈를 찾지 못했습니다'); return; }
       window.__doDelShow = function (delId) {
-        closeModal();
-        var ok = Shows.remove(delId);
-        renderHome();
-        toast(ok ? '삭제했습니다' : '삭제하지 못했습니다');
+        try {
+          closeModal();
+          var ok = Shows.remove(delId);
+          renderHome();
+          toast(ok ? '삭제했습니다' : '삭제하지 못했습니다 (' + delId + ')');
+        } catch (err) {
+          alert('삭제 중 오류: ' + (err && err.message ? err.message : String(err)));
+        }
       };
       openModal(
         '<div class="modal-head"><h3>퀴즈 쇼 삭제</h3><button class="x" type="button" data-act="modal-close">✕</button></div>'
