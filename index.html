@@ -3141,7 +3141,7 @@ var Shows = {
   save: function () {
     if (!this.cache) return false;
     var ok = lsSet(SHOW_KEY, this.cache);
-    if (!ok) toast('이미지가 많아 브라우저 저장 공간이 부족합니다. JSON 내보내기로 백업해 두세요.', 4200);
+    if (!ok) toast('이미지가 많아 브라우저 저장 공간이 부족합니다. 백업 저장으로 파일을 내려받아 두세요.', 4200);
     return ok;
   },
   _pushTimers: {},
@@ -5273,8 +5273,8 @@ function editorHTML() {
     + '<div class="qcolh"><b>문항 ' + s.questions.length + '개</b><button class="btn sm cta" type="button" data-act="ed-add">+ 문항</button></div>'
     + '<div class="qlist" id="qlist">' + editorListHTML() + '</div>'
     + '<div class="qcolf">'
-    + '<button class="btn sm" type="button" data-act="json-export">JSON 내보내기</button>'
-    + '<button class="btn sm" type="button" data-act="json-import">JSON 불러오기</button>'
+    + '<button class="btn sm" type="button" data-act="json-export">백업 저장</button>'
+    + '<button class="btn sm" type="button" data-act="json-import">백업 불러오기</button>'
     + '<input type="file" id="jsonFile" accept="application/json,.json" class="hidden">'
     + '<button class="btn sm" type="button" data-act="sample-reset">샘플 넣기</button>'
     + '</div>'
@@ -6395,7 +6395,7 @@ function renderHome() {
     + '</section>'
     + '<div class="sech"><h2>내 퀴즈 쇼 <span class="muted" style="font-size:13px;font-weight:700">' + list.length + '개</span></h2>'
     + '<div class="row">'
-    + '<button class="btn sm" type="button" data-act="show-import">JSON 불러오기</button>'
+    + '<button class="btn sm" type="button" data-act="show-import">백업 불러오기</button>'
     + '<input type="file" id="showFile" accept="application/json,.json" class="hidden">'
     + '<button class="btn sm cta" type="button" data-act="show-new">+ 새 퀴즈 쇼</button>'
     + '</div></div>'
@@ -6426,7 +6426,7 @@ function showCardHTML(s) {
     + '<button class="btn sm cta" type="button" data-act="show-edit" data-id="' + s.id + '">편집</button>'
     + '<button class="btn sm dark" type="button" data-act="show-play" data-id="' + s.id + '">▶ 플레이</button>'
     + '<button class="btn sm" type="button" data-act="show-dup" data-id="' + s.id + '">복제</button>'
-    + '<button class="btn sm" type="button" data-act="show-json" data-id="' + s.id + '">JSON</button>'
+    + '<button class="btn sm" type="button" data-act="show-json" data-id="' + s.id + '">백업</button>'
     + '<button class="btn sm danger" type="button" data-act="show-del" data-id="' + s.id + '">삭제</button>'
     + '</div></div></div>';
 }
@@ -6636,7 +6636,7 @@ function openHelp() {
   openModal(
     '<div class="modal-head"><h3>사용 방법</h3><button class="x" type="button" data-act="modal-close">✕</button></div>'
     + '<ol class="steps mt14">'
-    + '<li><b>내 퀴즈 쇼</b>에서 새 쇼를 만들거나 카드의 <b>편집</b>을 누릅니다. 쇼는 브라우저에 저장되고 JSON으로 백업할 수 있습니다.</li>'
+    + '<li><b>내 퀴즈 쇼</b>에서 새 쇼를 만들거나 카드의 <b>편집</b>을 누릅니다. 쇼는 클라우드·브라우저에 저장되고 파일로 백업할 수 있습니다.</li>'
     + '<li>왼쪽 문항 카드로 이동하고, 오른쪽에서 <b>유형 타일</b>을 골라 문제·보기·정답·제한시간·점수 2배를 정합니다.</li>'
     + '<li><b>▶ 플레이 시작</b> → 현장/원격 모드와 <b>답변 노출</b>을 고르고 Play를 누르면 PIN·QR이 만들어집니다.</li>'
     + '<li>참여자는 QR을 찍고 <b>이름(닉네임)</b>만 넣으면 입장합니다. 진행자가 <b>시작</b>을 누르면 문제가 뜹니다.</li>'
@@ -6891,7 +6891,7 @@ function onClick(e) {
       var sj = Shows.get(id) || Shows.current();
       download('quiz-show-' + (sj.title || 'quiz').replace(/[^\w가-힣]+/g, '_') + '.json',
         JSON.stringify({ app: 'runnerway-live-quiz', v: 3, exportedAt: new Date().toISOString(), title: sj.title, questions: sj.questions }, null, 2));
-      toast('JSON 파일로 내려받았습니다');
+      toast('백업 파일로 내려받았습니다');
       break;
     case 'show-import':
       var sf = $('#showFile'); if (sf) sf.click();
@@ -7064,7 +7064,7 @@ function onClick(e) {
       var s6 = curShow();
       download('quiz-150-' + (s6.title || 'quiz').replace(/[^\w가-힣]+/g, '_') + '.json',
         JSON.stringify({ app: 'runnerway-live-quiz', v: 3, title: s6.title, questions: s6.questions }, null, 2));
-      toast('JSON 파일로 내려받았습니다');
+      toast('백업 파일로 내려받았습니다');
       break;
     case 'json-import':
       var jf = $('#jsonFile'); if (jf) jf.click();
@@ -7218,7 +7218,7 @@ function onChange(e) {
         App.editIndex = 0;
         Shows.touch(s); renderEditorPanel();
         toast(list.length + '개 문항을 불러왔습니다');
-      } catch (err) { toast('JSON을 읽지 못했습니다: ' + err.message, 3500); }
+      } catch (err) { toast('백업 파일을 읽지 못했습니다: ' + err.message, 3500); }
     };
     rd.readAsText(f);
     return;
@@ -7242,7 +7242,7 @@ function onChange(e) {
         Shows.setCurrent(ns.id);
         renderHome();
         toast(list.length + '개 문항을 새 쇼로 불러왔습니다');
-      } catch (err) { toast('JSON을 읽지 못했습니다: ' + err.message, 3500); }
+      } catch (err) { toast('백업 파일을 읽지 못했습니다: ' + err.message, 3500); }
     };
     rd2.readAsText(f2);
     return;
