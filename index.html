@@ -6022,7 +6022,7 @@ function playerPendingHTML(q) {
   var spBorder = fg === '#FFFFFF' ? 'border-color:rgba(255,255,255,.35);border-top-color:#fff;' : 'border-color:rgba(131,24,67,.25);border-top-color:#831843;';
   return '<div class="pfb" style="background:' + c + ';color:' + fg + '">'
     + '<div class="spinner" style="' + spBorder + 'width:38px;height:38px"></div>'
-    + '<div class="msg">정답을 확인 하는 중.....</div>'
+    + '<div class="msg">결과를 기다리는 중입니다</div>'
     + '</div>';
 }
 
@@ -6199,10 +6199,10 @@ function playerFeedbackHTML() {
   if (q && NO_ANSWER[q.type] === undefined && q.correctIndex >= 0) ans = opts[q.correctIndex] || '';
   if (q && q.type === 'short' && (q.answers || []).length) ans = q.answers.join(' / ');
 
-  var em = '🎉', cls = 'ok', msg = '퀴즈의 신!<br>훌륭하군요', pts = fmtNum(gain) + '점';
-  if (o === 'wrong') { em = '😭'; cls = 'bad'; msg = '퀴즈는<br>돌아오는거야!!'; pts = '0점'; }
-  else if (o === 'miss') { em = '⏰'; cls = 'gray'; msg = '시간 초과!'; pts = '0점'; }
-  else if (o === 'survey') { em = '🙌'; cls = 'survey'; msg = '설문에 참여하셨습니다.<br>감사합니다.'; pts = ''; }
+  var em = '🎉', cls = 'ok', msg = '정답입니다!<br>완벽해요', pts = fmtNum(gain) + '점';
+  if (o === 'wrong') { em = '😅'; cls = 'bad'; msg = '아쉽네요!<br>다음 문제에서 만회해 보세요'; pts = '0점'; }
+  else if (o === 'miss') { em = '⏱️'; cls = 'gray'; msg = '시간이<br>종료되었습니다'; pts = '0점'; }
+  else if (o === 'survey') { em = '🙌'; cls = 'survey'; msg = '응답이 완료되었습니다.<br>감사합니다.'; pts = ''; }
 
   return '<div class="pfb ' + cls + '">'
     + '<div class="em">' + em + '</div>'
