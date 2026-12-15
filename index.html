@@ -3184,6 +3184,8 @@ var Shows = {
       .then(function (res) {
         if (res.error) throw res.error;
         var rows = res.data || [];
+        var del = lsGet('lq150-deleted', []);
+        rows = rows.filter(function (r) { return del.indexOf(String(r.id)) < 0; });
         var cloudMap = {};
         rows.forEach(function (r) {
           var d = r.data || {};
@@ -3225,7 +3227,7 @@ var Shows = {
   },
   get: function (id) {
     var l = this.all();
-    for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+    for (var i = 0; i < l.length; i++) if (String(l[i].id) === String(id)) return l[i];
     return null;
   },
   current: function () {
@@ -6905,9 +6907,9 @@ function onClick(e) {
       break;
     case 'show-del-confirm':
       closeModal();
-      Shows.remove(id);
+      var removed = Shows.remove(id);
       renderHome();
-      toast('삭제했습니다');
+      toast(removed ? '삭제했습니다' : '삭제 대상을 찾지 못했습니다');
       break;
     case 'show-json':
       var sj = Shows.get(id) || Shows.current();
