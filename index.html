@@ -240,7 +240,8 @@ body.qn{background:#fff;color:var(--ink)}
 .qnstage{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
   padding:clamp(8px,1.4vh,18px) clamp(16px,3vw,52px) clamp(10px,1.8vh,22px);background:#fff}
 .qntop{position:relative;display:flex;align-items:center;justify-content:center;min-height:40px}
-.qnpin{display:inline-flex;align-items:center;gap:8px;font-size:clamp(13px,1.3vw,18px);letter-spacing:.08em;color:#7d838b;font-weight:800}
+.qnpin{display:inline-flex;align-items:center;gap:8px;font-size:clamp(13px,1.3vw,18px);letter-spacing:.08em;color:#7d838b;font-weight:800;border:0;background:transparent;padding:6px 14px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s}
+.qnpin:hover{background:#f3f4f6;color:#111827}
 .qnpin .qrico{font-size:1.1em;letter-spacing:0;opacity:.8}
 .qnctrl{position:absolute;right:0;top:0;display:flex;gap:8px}
 .qnic{width:clamp(32px,3.4vh,40px);height:clamp(32px,3.4vh,40px);border-radius:50%;border:1px solid var(--line);background:#fff;
@@ -4390,7 +4391,7 @@ function imgTag(src, cls) {
 
 function qnTopHTML() {
   return '<div class="qntop">'
-    + '<div class="qnpin"><span class="qrico">▦</span> PIN : ' + esc(Host.code) + '</div>'
+    + '<button class="qnpin" type="button" data-act="show-qr" title="클릭해서 입장 QR 크게 보기"><span class="qrico">▦</span> PIN : ' + esc(Host.code) + '</button>'
     + '<div class="qnctrl">'
     + '<button class="qnic" type="button" data-act="mute" title="소리">' + (App.mute ? '🔇' : '🔊') + '</button>'
     + '<button class="qnic" type="button" data-act="fullscreen" title="전체화면">⛶</button>'
@@ -4504,6 +4505,7 @@ function hostIntroHTML() {
   var leftI = Math.max(0, (Host.introEndsAt || 0) - Date.now());
   var pctI = clamp((1 - leftI / 3500) * 100, 0, 100);
   return '<div class="qnstage" style="background:#111827;color:#fff;position:relative;justify-content:center;align-items:center;text-align:center;padding:clamp(24px,5vw,64px)">'
+    + '<button class="qnpin" type="button" data-act="show-qr" title="클릭해서 입장 QR 크게 보기" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);color:#9CA3AF"><span class="qrico">▦</span> PIN : ' + esc(Host.code) + '</button>'
     + '<div style="max-width:980px;width:100%">'
     + '<div style="font-size:clamp(18px,2.2vw,30px);font-weight:800;color:#9CA3AF">' + (Host.qIndex + 1) + '번째 문제 / ' + Host.questions.length + '문제</div>'
     + '<div style="margin-top:10px;font-size:clamp(18px,2vw,28px);font-weight:800;color:#F472B6">[ ' + esc(label) + ' ]</div>'
@@ -6521,6 +6523,22 @@ function onSubmit(e) {
 function openModal(html) {
   $('#modal-root').innerHTML = '<div class="modal" data-act="modal-bg"><div class="modal-card" role="dialog" aria-modal="true">' + html + '</div></div>';
 }
+
+function showQRModal() {
+  var url = shareUrl(Host.code);
+  openModal('<div class="modal-h"><h3>중간 입장 · 재접속 QR</h3><button class="x" data-act="modal-close">✕</button></div>'
+    + '<div style="text-align:center;padding:6px 0 4px">'
+    + '<div data-qrurl="' + esc(url) + '" style="width:240px;height:240px;margin:8px auto 14px;padding:12px;border-radius:18px;border:1px solid #e5e7eb;background:#fff"></div>'
+    + '<div style="font-size:13px;font-weight:700;color:var(--muted)">입장 번호 (PIN)</div>'
+    + '<div style="font-size:32px;font-weight:900;letter-spacing:.12em;color:#111827;margin-top:2px">' + esc(Host.code) + '</div>'
+    + '<p class="fine mt10">튕겼거나 늦게 오신 분은 위 QR을 찍거나 PIN을 입력해 들어오세요.</p>'
+    + '</div>'
+    + '<div class="modal-f">'
+    + '<button class="btn" type="button" data-act="copy-link">입장 링크 복사</button>'
+    + '<button class="btn dark" type="button" data-act="modal-close">닫기</button>'
+    + '</div>');
+  paintQR();
+}
 function closeModal() { $('#modal-root').innerHTML = ''; }
 
 var SCHEMA_HINT = 'create table if not exists public.quiz_rooms (\n'
@@ -7066,6 +7084,7 @@ function onClick(e) {
       break;
 
     /* ---- host ---- */
+    case 'show-qr': showQRModal(); break;
     case 'copy-link':
       copyText(shareUrl(Host.code)).then(function (ok2) {
         toast(ok2 ? '입장 링크를 복사했습니다' : '복사에 실패했습니다. 링크를 길게 눌러 복사하세요.');
